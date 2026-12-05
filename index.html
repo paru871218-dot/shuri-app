@@ -122,6 +122,55 @@
     .tap-scale:active {
       transform: scale(0.96);
     }
+    /* LINE-style Swipe-Left Reveal Actions */
+    .swipe-row {
+      position: relative;
+      overflow: hidden;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .swipe-actions {
+      position: absolute;
+      inset: 0 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 4px 4px 10px;
+      z-index: 1;
+    }
+    .swipe-btn {
+      width: 66px;
+      height: calc(100% - 4px);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #FFFDF9;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .swipe-btn:active {
+      transform: scale(0.94);
+    }
+    .swipe-btn-edit {
+      background-color: #9E7B47;
+    }
+    .swipe-btn-delete {
+      background-color: #EB4343;
+    }
+    .swipe-content {
+      position: relative;
+      z-index: 2;
+      will-change: transform;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .swipe-content.is-dragging {
+      transition: none !important;
+    }
     /* Prevent iOS Safari zoom on input focus */
     input, select, textarea {
       font-size: 16px !important;
@@ -338,6 +387,7 @@
 
         <div class="flex items-center justify-between px-1">
           <span id="customer-count-label" class="text-[11px] text-latte-600 font-medium">共 0 位顧客</span>
+          <span class="text-[10px] text-latte-500">← 卡片左滑可編輯／刪除</span>
         </div>
 
         <div id="customers-list" class="space-y-2.5"></div>
@@ -374,6 +424,10 @@
 
         <!-- Dynamic Summary Strip -->
         <div id="ledger-summary-strip" class="grid grid-cols-3 gap-2 bg-cream-50 p-3 rounded-2xl border border-cream-300/80 text-center"></div>
+
+        <div class="flex items-center justify-end px-1">
+          <span class="text-[10px] text-latte-500">← 卡片左滑可編輯／刪除</span>
+        </div>
 
         <!-- Ledger List -->
         <div id="ledger-list" class="space-y-2.5"></div>
@@ -811,12 +865,13 @@
       <div class="pt-3 pb-3 px-5 border-b border-cream-200 shrink-0">
         <div class="w-10 h-1 bg-cream-300 rounded-full mx-auto mb-3"></div>
         <div class="flex items-center justify-between">
-          <h3 class="text-base font-bold text-cocoa-900">記一筆療程收入</h3>
+          <h3 id="session-modal-title" class="text-base font-bold text-cocoa-900">記一筆療程收入</h3>
           <button onclick="closeSessionModal()" class="w-8 h-8 rounded-full bg-cream-200/80 text-cocoa-800 text-xs flex items-center justify-center">✕</button>
         </div>
       </div>
 
       <form id="session-form" onsubmit="saveSession(event)" class="p-5 overflow-y-auto space-y-4 text-sm">
+        <input type="hidden" id="sess-id">
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="text-xs font-semibold text-cocoa-800">選擇顧客 <span class="text-blush-600">*</span></label>
@@ -1191,6 +1246,7 @@
       try {
         registerServiceWorker();
         generateAppleTouchIcon();
+        initSwipeGestures();
         loadFromStorage();
         applySavedLogo();
         loadSyncSettingsUI();
@@ -1200,6 +1256,145 @@
         showToast('系統載入發生異常，請重新整理', 'error');
       }
     });
+
+    // ==================== LINE-STYLE SWIPE-LEFT ENGINE ====================
+    const SWIPE_OPEN_WIDTH = 148;
+    let swipeSuppressClickUntil = 0;
+
+    function closeAllSwipeRows(exceptRow = null) {
+      document.querySelectorAll('.swipe-row[data-open="true"]').forEach(row => {
+        if (row === exceptRow) return;
+        row.dataset.open = 'false';
+        const content = row.querySelector('.swipe-content');
+        if (content) content.style.transform = 'translateX(0px)';
+      });
+    }
+
+    function safeSwipeTap(event, callback) {
+      if (Date.now() < swipeSuppressClickUntil) return;
+      const row = event.currentTarget.closest('.swipe-row');
+      if (row && row.dataset.open === 'true') {
+        closeAllSwipeRows();
+        return;
+      }
+      callback();
+    }
+
+    function buildSwipeRow(innerHtml, editActionJs, deleteActionJs, radiusClass = 'rounded-3xl') {
+      return `
+        <div class="swipe-row ${radiusClass}" data-open="false">
+          <div class="swipe-actions">
+            <button type="button" onclick="closeAllSwipeRows(); ${editActionJs}" class="swipe-btn swipe-btn-edit" aria-label="編輯">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              <span>編輯</span>
+            </button>
+            <button type="button" onclick="closeAllSwipeRows(); ${deleteActionJs}" class="swipe-btn swipe-btn-delete" aria-label="刪除">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              <span>刪除</span>
+            </button>
+          </div>
+          ${innerHtml}
+        </div>
+      `;
+    }
+
+    function initSwipeGestures() {
+      let activeRow = null;
+      let activeContent = null;
+      let startX = 0;
+      let startY = 0;
+      let startOffset = 0;
+      let currentOffset = 0;
+      let lockedDir = null; // 'h' | 'v' | null
+      let pointerDown = false;
+
+      const onStart = (target, clientX, clientY) => {
+        if (target.closest('.swipe-actions')) return;
+        const row = target.closest('.swipe-row');
+        if (!row) {
+          closeAllSwipeRows();
+          return;
+        }
+        closeAllSwipeRows(row);
+        activeRow = row;
+        activeContent = row.querySelector('.swipe-content');
+        if (!activeContent) return;
+        pointerDown = true;
+        startX = clientX;
+        startY = clientY;
+        startOffset = row.dataset.open === 'true' ? -SWIPE_OPEN_WIDTH : 0;
+        currentOffset = startOffset;
+        lockedDir = null;
+      };
+
+      const onMove = (clientX, clientY, preventFn) => {
+        if (!pointerDown || !activeContent) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+
+        if (!lockedDir) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          lockedDir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+          if (lockedDir === 'h') {
+            activeContent.classList.add('is-dragging');
+          }
+        }
+
+        if (lockedDir !== 'h') return;
+        if (preventFn) preventFn();
+
+        let next = startOffset + dx;
+        if (next > 0) next = next * 0.2; // soft rubber-band right
+        if (next < -SWIPE_OPEN_WIDTH) {
+          next = -SWIPE_OPEN_WIDTH + (next + SWIPE_OPEN_WIDTH) * 0.25;
+        }
+        currentOffset = next;
+        activeContent.style.transform = `translateX(${next}px)`;
+      };
+
+      const onEnd = () => {
+        if (!pointerDown || !activeRow || !activeContent) return;
+        pointerDown = false;
+        activeContent.classList.remove('is-dragging');
+
+        if (lockedDir === 'h') {
+          swipeSuppressClickUntil = Date.now() + 280;
+          const shouldOpen = currentOffset < -(SWIPE_OPEN_WIDTH * 0.38);
+          activeRow.dataset.open = shouldOpen ? 'true' : 'false';
+          activeContent.style.transform = shouldOpen ? `translateX(-${SWIPE_OPEN_WIDTH}px)` : 'translateX(0px)';
+        }
+        activeRow = null;
+        activeContent = null;
+        lockedDir = null;
+      };
+
+      // Mobile Touch Events
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        onStart(e.target, e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!pointerDown || e.touches.length !== 1) return;
+        onMove(e.touches[0].clientX, e.touches[0].clientY, () => {
+          if (e.cancelable) e.preventDefault();
+        });
+      }, { passive: false });
+
+      document.addEventListener('touchend', onEnd, { passive: true });
+      document.addEventListener('touchcancel', onEnd, { passive: true });
+
+      // Desktop Mouse Drag Support
+      document.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        onStart(e.target, e.clientX, e.clientY);
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!pointerDown) return;
+        onMove(e.clientX, e.clientY, () => e.preventDefault());
+      });
+      document.addEventListener('mouseup', onEnd);
+    }
 
     function registerServiceWorker() {
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
@@ -1414,11 +1609,13 @@
     }
 
     function pullFromGoogleSheetConfirm() {
-      const url = getGasUrl();
+      const inputUrl = (document.getElementById('gas-url-input')?.value || '').trim();
+      const url = inputUrl.startsWith('https://script.google.com/') ? inputUrl : getGasUrl();
       if (!url) {
-        showToast('請先貼上並儲存 Google 試算表網址', 'error');
+        showToast('請先在上方貼上 Google 試算表網址', 'error');
         return;
       }
+      localStorage.setItem(STORAGE_KEY_GAS_URL, url);
       showConfirm(
         '從 Google 試算表還原',
         '將從雲端下載您完整客卡、收入、支出、薪資與單客耗材表，並覆蓋這支手機的資料，確定嗎？',
@@ -1922,8 +2119,8 @@
         if (c.medical === '是') warnings.push('醫美史');
         if (c.meds === '是') warnings.push('用藥中');
 
-        return `
-          <div onclick="openCustomerDetail('${c.id}')" class="tap-scale bg-cream-50 p-4 rounded-3xl border border-cream-300/80 shadow-sm cursor-pointer space-y-2.5">
+        return buildSwipeRow(`
+          <div onclick="safeSwipeTap(event, () => openCustomerDetail('${c.id}'))" class="swipe-content bg-cream-50 p-4 rounded-3xl border border-cream-300/80 shadow-sm cursor-pointer space-y-2.5">
             <div class="flex items-center justify-between gap-2.5">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-cream-200 text-cocoa-800 font-bold text-base flex items-center justify-center shrink-0">
@@ -1948,8 +2145,20 @@
             ${warnings.length > 0 ? `<div class="flex flex-wrap gap-1">${warnings.map(w => `<span class="px-2 py-0.5 rounded-md bg-blush-100 text-blush-600 text-[10px] font-bold">⚠️ ${escapeHtml(w)}</span>`).join('')}</div>` : ''}
             ${c.concerns?.length ? `<div class="flex flex-wrap gap-1">${c.concerns.slice(0, 4).map(t => `<span class="px-2 py-0.5 rounded-md bg-white border border-cream-200 text-latte-700 text-[10px]">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
           </div>
-        `;
+        `, `openCustomerFormModal('${c.id}')`, `deleteCustomerConfirm('${c.id}')`, 'rounded-3xl');
       }).join('');
+    }
+
+    function deleteCustomerConfirm(customerId) {
+      const c = customers.find(x => x.id === customerId);
+      if (!c) return;
+      showConfirm('刪除顧客資料卡', `確定要刪除「${c.name}」的資料卡嗎？（歷史帳務仍會保留）`, () => {
+        customers = customers.filter(item => item.id !== c.id);
+        saveToStorage();
+        closeCustomerDetailModal();
+        refreshActiveView();
+        showToast('已刪除顧客資料卡');
+      });
     }
 
     function openCustomerFormModal(customerId = null) {
@@ -2199,7 +2408,7 @@
     }
 
     // ==================== SESSIONS (INCOME) ====================
-    function openSessionModal(preselectedCustId = null) {
+    function openSessionModal(preselectedCustId = null, editSessionId = null) {
       if (customers.length === 0) {
         showToast('請先建立第一位顧客資料卡喔！', 'error');
         openCustomerFormModal();
@@ -2208,16 +2417,35 @@
 
       const selectEl = document.getElementById('sess-customer');
       selectEl.innerHTML = customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.lineName ? ` (${escapeHtml(c.lineName)})` : ''} - 剩 ${c.packageRemaining || 0} 堂</option>`).join('');
-      if (preselectedCustId) selectEl.value = preselectedCustId;
 
-      document.getElementById('sess-date').value = todayISO();
-      document.getElementById('sess-time').value = '14:00';
-      document.getElementById('sess-custom-name').value = '';
-      document.getElementById('sess-notes').value = '';
-      document.getElementById('sess-deposit-used').checked = false;
-
-      onSessionCustomerChange();
-      highlightVenueChip();
+      document.getElementById('sess-id').value = '';
+      if (editSessionId) {
+        const s = sessions.find(x => x.id === editSessionId);
+        if (!s) return;
+        document.getElementById('session-modal-title').textContent = '編輯療程收入紀錄';
+        document.getElementById('sess-id').value = s.id;
+        selectEl.value = s.customerId;
+        document.getElementById('sess-date').value = s.date || todayISO();
+        document.getElementById('sess-time').value = s.time || '14:00';
+        onSessionCustomerChange(false);
+        selectSessionType(s.type || 'custom', false);
+        document.getElementById('sess-custom-name').value = s.type === 'custom' ? (s.title || '') : '';
+        document.getElementById('sess-amount').value = Number(s.amount) || 0;
+        document.getElementById('sess-venue').value = Number(s.venueCost) || 0;
+        document.getElementById('sess-deposit-used').checked = !!s.depositUsed;
+        document.getElementById('sess-notes').value = s.notes || '';
+        highlightVenueChip();
+      } else {
+        document.getElementById('session-modal-title').textContent = '記一筆療程收入';
+        if (preselectedCustId) selectEl.value = preselectedCustId;
+        document.getElementById('sess-date').value = todayISO();
+        document.getElementById('sess-time').value = '14:00';
+        document.getElementById('sess-custom-name').value = '';
+        document.getElementById('sess-notes').value = '';
+        document.getElementById('sess-deposit-used').checked = false;
+        onSessionCustomerChange(true);
+        highlightVenueChip();
+      }
 
       const modal = document.getElementById('session-modal');
       modal.classList.remove('hidden'); modal.classList.add('flex');
@@ -2228,14 +2456,16 @@
       modal.classList.add('hidden'); modal.classList.remove('flex');
     }
 
-    function onSessionCustomerChange() {
+    function onSessionCustomerChange(autoSuggestType = true) {
       const custId = document.getElementById('sess-customer').value;
       const c = customers.find(x => x.id === custId);
       const statusEl = document.getElementById('sess-customer-status');
       if (!c) { statusEl.classList.add('hidden'); return; }
       statusEl.classList.remove('hidden');
       statusEl.innerHTML = `狀態：<strong>剩 ${c.packageRemaining || 0} 堂</strong> ｜ ${c.hasDeposit ? '<span class="text-sage-600 font-bold">已預付 $300 保留金</span>' : '無預付保留金'}`;
-      selectSessionType((c.packageRemaining || 0) > 0 ? 'use_pkg' : 'trial');
+      if (autoSuggestType && !document.getElementById('sess-id').value) {
+        selectSessionType((c.packageRemaining || 0) > 0 ? 'use_pkg' : 'trial');
+      }
     }
 
     function setVenueQuick(val) {
@@ -2256,7 +2486,7 @@
       });
     }
 
-    function selectSessionType(type) {
+    function selectSessionType(type, fillDefaults = true) {
       document.getElementById('sess-type').value = type;
       document.querySelectorAll('.sess-type-btn').forEach(btn => {
         if (btn.dataset.type === type) {
@@ -2271,8 +2501,9 @@
       const customWrap = document.getElementById('sess-custom-name-wrap');
       const amountInput = document.getElementById('sess-amount');
       const venueInput = document.getElementById('sess-venue');
-      customWrap.classList.add('hidden');
+      customWrap.classList.toggle('hidden', type !== 'custom');
 
+      if (!fillDefaults) return;
       if (type === 'trial') { amountInput.value = 1500; venueInput.value = 294; }
       else if (type === 'single') { amountInput.value = 1650; venueInput.value = 294; }
       else if (type === 'eye_addon') { amountInput.value = 1799; venueInput.value = 336; }
@@ -2280,7 +2511,7 @@
       else if (type === 'buy_pkg') { amountInput.value = 4500; venueInput.value = 294; }
       else if (type === 'use_pkg') { amountInput.value = 0; venueInput.value = 294; }
       else if (type === 'no_show_fee') { amountInput.value = 0; venueInput.value = 210; }
-      else if (type === 'custom') { customWrap.classList.remove('hidden'); amountInput.value = 0; venueInput.value = 294; }
+      else if (type === 'custom') { amountInput.value = 0; venueInput.value = 294; }
       highlightVenueChip();
     }
 
@@ -2295,6 +2526,9 @@
 
     function saveSession(e) {
       e.preventDefault();
+      const editId = document.getElementById('sess-id').value;
+      const existing = editId ? sessions.find(x => x.id === editId) : null;
+
       const customerId = document.getElementById('sess-customer').value;
       const c = customers.find(x => x.id === customerId);
       if (!c) return;
@@ -2305,6 +2539,12 @@
       const depositUsed = document.getElementById('sess-deposit-used').checked;
       let notes = document.getElementById('sess-notes').value.trim();
 
+      // If editing, temporarily revert old package delta to validate accurately
+      if (existing && existing.packageDelta) {
+        const oldCust = customers.find(x => x.id === existing.customerId);
+        if (oldCust) oldCust.packageRemaining = Math.max(0, (oldCust.packageRemaining || 0) - existing.packageDelta);
+      }
+
       let title = '';
       let packageDelta = 0;
       if (type === 'trial') title = '新客體驗課程 ($1,500)';
@@ -2314,6 +2554,11 @@
       else if (type === 'buy_pkg') { title = '購買 3 堂包堂方案 ($4,500)'; packageDelta = 3; }
       else if (type === 'use_pkg') {
         if ((c.packageRemaining || 0) <= 0) {
+          // Restore old delta if validation fails
+          if (existing && existing.packageDelta) {
+            const oldCust = customers.find(x => x.id === existing.customerId);
+            if (oldCust) oldCust.packageRemaining = Math.max(0, (oldCust.packageRemaining || 0) + existing.packageDelta);
+          }
           showToast(`「${c.name}」目前包堂餘額為 0，無法扣課！`, 'error');
           return;
         }
@@ -2329,8 +2574,8 @@
       c.packageRemaining = Math.max(0, (c.packageRemaining || 0) + packageDelta);
       if (depositUsed) c.hasDeposit = false;
 
-      sessions.unshift({
-        id: `sess_${Date.now()}`,
+      const record = {
+        id: editId || `sess_${Date.now()}`,
         customerId,
         date: document.getElementById('sess-date').value,
         time: document.getElementById('sess-time').value,
@@ -2341,11 +2586,19 @@
         packageDelta,
         depositUsed,
         notes
-      });
+      };
+
+      if (editId) {
+        const idx = sessions.findIndex(x => x.id === editId);
+        if (idx !== -1) sessions[idx] = record;
+        showToast('療程紀錄已更新 ✨');
+      } else {
+        sessions.unshift(record);
+        showToast('已記錄本次療程收入 ✨');
+      }
 
       saveToStorage();
       closeSessionModal();
-      showToast('已記錄本次療程收入 ✨');
       refreshActiveView();
     }
 
@@ -2591,13 +2844,13 @@
           const cust = customers.find(c => c.id === s.customerId);
           const custName = cust ? cust.name : '已刪除顧客';
           const net = (Number(s.amount) || 0) - (Number(s.venueCost) || 0);
-          return `
-            <div class="bg-cream-50 p-4 rounded-3xl border border-cream-300/80 shadow-sm space-y-2">
+          return buildSwipeRow(`
+            <div onclick="safeSwipeTap(event, () => openSessionModal(null, '${s.id}'))" class="swipe-content bg-cream-50 p-4 rounded-3xl border border-cream-300/80 shadow-sm space-y-2 cursor-pointer">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-[11px] font-semibold text-latte-600">${s.date} ${s.time || ''}</span>
-                    <button onclick="${cust ? `openCustomerDetail('${cust.id}')` : ''}" class="font-bold text-sm text-cocoa-900 underline decoration-cream-300 underline-offset-2">${escapeHtml(custName)}</button>
+                    <button type="button" onclick="event.stopPropagation(); ${cust ? `openCustomerDetail('${cust.id}')` : ''}" class="font-bold text-sm text-cocoa-900 underline decoration-cream-300 underline-offset-2">${escapeHtml(custName)}</button>
                   </div>
                   <span class="inline-block mt-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold ${s.type === 'buy_pkg' ? 'bg-amber-100 text-amber-800' : s.type === 'use_pkg' ? 'bg-sage-100 text-sage-600' : s.type === 'no_show_fee' ? 'bg-blush-100 text-blush-600' : 'bg-white border border-cream-200 text-latte-700'}">
                     ${escapeHtml(s.title)}
@@ -2609,12 +2862,12 @@
                 </div>
               </div>
               ${s.notes ? `<p class="text-[11px] text-latte-700 bg-white p-2.5 rounded-xl border border-cream-200 leading-relaxed">${escapeHtml(s.notes)}</p>` : ''}
-              <div class="flex items-center justify-between pt-1 text-[11px]">
+              <div class="flex items-center justify-between pt-0.5 text-[11px]">
                 <span class="text-latte-600">單筆淨利：<strong class="${net >= 0 ? 'text-sage-600' : 'text-blush-600'}">NT$ ${net.toLocaleString()}</strong></span>
-                <button onclick="deleteSessionConfirm('${s.id}')" class="text-latte-500 hover:text-blush-600 font-medium">刪除</button>
+                <span class="text-[10px] text-latte-400">‹ 左滑操作</span>
               </div>
             </div>
-          `;
+          `, `openSessionModal(null, '${s.id}')`, `deleteSessionConfirm('${s.id}')`, 'rounded-3xl');
         }).join('');
       } else if (ledgerMode === 'expenses') {
         const filtered = expenses.filter(e => {
@@ -2644,8 +2897,8 @@
           return;
         }
 
-        listEl.innerHTML = filtered.map(e => `
-          <div class="bg-cream-50 p-4 rounded-3xl border border-cream-300/80 shadow-sm space-y-2">
+        listEl.innerHTML = filtered.map(e => buildSwipeRow(`
+          <div onclick="safeSwipeTap(event, () => openExpenseModal('${e.id}'))" class="swipe-content bg-cream-50 p-4 rounded-3xl border border-cream-300/80 shadow-sm space-y-2 cursor-pointer">
             <div class="flex items-start justify-between gap-2.5">
               <div class="flex items-start gap-2.5 min-w-0">
                 <div class="w-10 h-10 rounded-2xl bg-blush-100/80 flex items-center justify-center text-base shrink-0">${EXPENSE_EMOJI[e.category] || '🧾'}</div>
@@ -2654,15 +2907,14 @@
                   <div class="text-[11px] text-latte-600 mt-0.5">${e.date} · ${escapeHtml(e.category)} · ${escapeHtml(e.paymentMethod || '現金')}</div>
                 </div>
               </div>
-              <div class="text-sm font-bold text-blush-600 shrink-0">-$${Number(e.amount).toLocaleString()}</div>
+              <div class="text-right shrink-0">
+                <div class="text-sm font-bold text-blush-600">-$${Number(e.amount).toLocaleString()}</div>
+                <div class="text-[10px] text-latte-400 mt-0.5">‹ 左滑</div>
+              </div>
             </div>
             ${e.notes ? `<p class="text-[11px] text-latte-700 bg-white p-2.5 rounded-xl border border-cream-200 leading-relaxed">${escapeHtml(e.notes)}</p>` : ''}
-            <div class="flex justify-end gap-3 pt-0.5 text-[11px]">
-              <button onclick="openExpenseModal('${e.id}')" class="text-latte-700 font-semibold">編輯</button>
-              <button onclick="deleteExpenseConfirm('${e.id}')" class="text-blush-600 font-semibold">刪除</button>
-            </div>
           </div>
-        `).join('');
+        `, `openExpenseModal('${e.id}')`, `deleteExpenseConfirm('${e.id}')`, 'rounded-3xl')).join('');
       } else {
         // Consumables Mode
         const totalUnit = calcTotalUnitConsumableCost();
@@ -2677,26 +2929,23 @@
 
         listEl.innerHTML = `
           <div class="flex items-center justify-between px-1">
-            <span class="text-[11px] text-latte-600">點擊項目可補充進價或調整可用人次</span>
+            <span class="text-[11px] text-latte-600">點擊或左滑可編輯／刪除</span>
             <button onclick="openConsumableModal()" class="tap-scale px-3 py-1.5 rounded-xl bg-cocoa-800 text-cream-50 text-[11px] font-semibold">+ 新增耗材</button>
           </div>
           ${consumables.map(item => {
             const unit = item.usesPerUnit > 0 ? (Number(item.price) / Number(item.usesPerUnit)) : 0;
-            return `
-              <div onclick="openConsumableModal('${item.id}')" class="tap-scale bg-cream-50 p-3.5 rounded-2xl border border-cream-300/80 shadow-sm flex items-center justify-between gap-2 cursor-pointer">
+            return buildSwipeRow(`
+              <div onclick="safeSwipeTap(event, () => openConsumableModal('${item.id}'))" class="swipe-content bg-cream-50 p-3.5 rounded-2xl border border-cream-300/80 shadow-sm flex items-center justify-between gap-2 cursor-pointer">
                 <div class="min-w-0">
                   <div class="text-xs font-bold text-cocoa-900 truncate">${escapeHtml(item.name)} ${item.spec ? `<span class="font-normal text-latte-600">· ${escapeHtml(item.spec)}</span>` : ''}</div>
                   <div class="text-[10px] text-latte-600 mt-0.5">購入價 ${item.price > 0 ? `$${item.price}` : '待填'} ÷ ${item.usesPerUnit || '-'} 人次 ${item.notes ? `· ${escapeHtml(item.notes)}` : ''}</div>
                 </div>
-                <div class="text-right shrink-0 flex items-center gap-2.5">
-                  <div>
-                    <div class="text-xs font-bold ${unit > 0 ? 'text-cocoa-900' : 'text-latte-400'}">$${unit.toFixed(1)}</div>
-                    <div class="text-[9px] text-latte-500">/人</div>
-                  </div>
-                  <button onclick="event.stopPropagation(); deleteConsumableConfirm('${item.id}')" class="text-latte-400 hover:text-blush-600 text-xs px-1">✕</button>
+                <div class="text-right shrink-0">
+                  <div class="text-xs font-bold ${unit > 0 ? 'text-cocoa-900' : 'text-latte-400'}">$${unit.toFixed(1)}</div>
+                  <div class="text-[9px] text-latte-500">/人</div>
                 </div>
               </div>
-            `;
+            `, `openConsumableModal('${item.id}')`, `deleteConsumableConfirm('${item.id}')`, 'rounded-2xl');
           }).join('')}
         `;
       }
