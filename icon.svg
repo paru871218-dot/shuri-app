@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#F4ECE1"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#E5DDD3" stroke-width="6"/>
+  <!-- Horizon Line -->
+  <line x1="96" y1="306" x2="416" y2="306" stroke="#4E3B31" stroke-width="20" stroke-linecap="round"/>
+  <!-- Rising Semi-Circle Sun -->
+  <path d="M 164 306 A 92 92 0 0 1 348 306" fill="none" stroke="#4E3B31" stroke-width="20" stroke-linecap="round"/>
+  <!-- 5 Sunbeams -->
+  <line x1="256" y1="118" x2="256" y2="164" stroke="#4E3B31" stroke-width="18" stroke-linecap="round"/>
+  <line x1="176" y1="152" x2="202" y2="188" stroke="#C49A5B" stroke-width="18" stroke-linecap="round"/>
+  <line x1="336" y1="152" x2="310" y2="188" stroke="#C49A5B" stroke-width="18" stroke-linecap="round"/>
+  <line x1="120" y1="220" x2="158" y2="240" stroke="#C49A5B" stroke-width="18" stroke-linecap="round"/>
+  <line x1="392" y1="220" x2="354" y2="240" stroke="#C49A5B" stroke-width="18" stroke-linecap="round"/>
+  <!-- Brand Typography -->
+  <text x="256" y="388" text-anchor="middle" font-family="'Noto Serif TC', Georgia, serif" font-size="60" font-weight="700" letter-spacing="18" fill="#4E3B31">緒日</text>
+  <text x="256" y="428" text-anchor="middle" font-family="'Inter', sans-serif" font-size="22" font-weight="600" letter-spacing="10" fill="#9E7B47">SHU RI</text>
+</svg>

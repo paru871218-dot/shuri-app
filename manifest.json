@@ -1,0 +1,19 @@
+{
+  "name": "緒日 SHU RI｜皮膚管理客卡與收支帳本",
+  "short_name": "緒日 SHU RI",
+  "description": "專為皮膚管理與清粉刺個人工作室設計的行動客情、包堂與收支記帳 APP",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F1EA",
+  "theme_color": "#F6F1EA",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
