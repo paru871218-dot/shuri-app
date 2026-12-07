@@ -327,6 +327,34 @@
           </button>
         </div>
 
+        <!-- Birthday Reminder (當月壽星) -->
+        <div class="bg-cream-50 rounded-3xl p-4 border border-cream-300/80 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-sm">🎂</span>
+              <h3 id="birthday-card-title" class="text-sm font-bold text-cocoa-900">本月壽星提醒</h3>
+            </div>
+            <span id="birthday-count" class="text-[11px] bg-blush-100 text-blush-600 px-2.5 py-0.5 rounded-full font-semibold">0 位</span>
+          </div>
+          <div id="birthday-list" class="space-y-2"></div>
+        </div>
+
+        <!-- VIP Customer Ranking (回訪次數最多 / 消費紀錄最高) -->
+        <div class="bg-cream-50 rounded-3xl p-4 border border-cream-300/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm">🏆</span>
+              <h3 class="text-sm font-bold text-cocoa-900">VIP 熟客排行</h3>
+            </div>
+            <div class="flex items-center gap-1 bg-cream-200/80 p-0.5 rounded-xl">
+              <button type="button" id="vip-sort-visits" onclick="setVipRankMode('visits')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition">回訪最多</button>
+              <button type="button" id="vip-sort-spent" onclick="setVipRankMode('spent')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition">消費最高</button>
+            </div>
+          </div>
+          <div id="vip-rank-list" class="space-y-2"></div>
+          <button type="button" onclick="openCustomersWithSort(vipRankMode)" class="w-full py-1.5 text-center text-[11px] font-semibold text-latte-600 hover:text-cocoa-900">前往客卡查看完整排行 →</button>
+        </div>
+
         <!-- Package Renewal Alerts -->
         <div class="bg-cream-50 rounded-3xl p-4 border border-cream-300/80 shadow-sm">
           <div class="flex items-center justify-between mb-3">
@@ -390,6 +418,7 @@
 
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <button onclick="setSkinFilter('全部')" data-skin="全部" class="skin-filter-btn tap-scale px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition">全部</button>
+          <button onclick="setSkinFilter('當月壽星')" data-skin="當月壽星" class="skin-filter-btn tap-scale px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition">🎂 當月壽星</button>
           <button onclick="setSkinFilter('包堂中')" data-skin="包堂中" class="skin-filter-btn tap-scale px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition">✨ 包堂中</button>
           <button onclick="setSkinFilter('已付保留金')" data-skin="已付保留金" class="skin-filter-btn tap-scale px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition">💰 已付保留金</button>
           <button onclick="setSkinFilter('回訪熟客')" data-skin="回訪熟客" class="skin-filter-btn tap-scale px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition">🤍 回訪熟客</button>
@@ -397,6 +426,16 @@
           <button onclick="setSkinFilter('油性')" data-skin="油性" class="skin-filter-btn tap-scale px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition">油性</button>
           <button onclick="setSkinFilter('乾性')" data-skin="乾性" class="skin-filter-btn tap-scale px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition">乾性</button>
           <button onclick="setSkinFilter('中性')" data-skin="中性" class="skin-filter-btn tap-scale px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 transition">中性</button>
+        </div>
+
+        <!-- Customer Sort Bar -->
+        <div class="flex items-center justify-between gap-2 bg-cream-50 px-3 py-2 rounded-2xl border border-cream-300/80">
+          <span class="text-[11px] font-semibold text-latte-700 shrink-0">排序：</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setCustomerSort('default')" data-sort="default" class="cust-sort-btn tap-scale px-2.5 py-1 rounded-xl text-[11px] font-semibold transition">預設</button>
+            <button type="button" onclick="setCustomerSort('visits')" data-sort="visits" class="cust-sort-btn tap-scale px-2.5 py-1 rounded-xl text-[11px] font-semibold transition">回訪最多</button>
+            <button type="button" onclick="setCustomerSort('spent')" data-sort="spent" class="cust-sort-btn tap-scale px-2.5 py-1 rounded-xl text-[11px] font-semibold transition">消費最高</button>
+          </div>
         </div>
 
         <div class="flex items-center justify-between px-1">
@@ -906,44 +945,14 @@
           </div>
         </div>
 
-        <!-- Quick Tap Service Type Pills -->
+        <!-- Quick Tap Service Type Pills (Customizable) -->
         <div>
-          <label class="block text-xs font-semibold text-cocoa-800 mb-1.5">點選療程方案</label>
-          <input type="hidden" id="sess-type" value="trial">
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="selectSessionType('trial')" data-type="trial" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
-              <div class="font-bold">新客體驗</div>
-              <div class="text-[10px] opacity-80">NT$ 1,500</div>
-            </button>
-            <button type="button" onclick="selectSessionType('single')" data-type="single" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
-              <div class="font-bold">單堂原價／回訪</div>
-              <div class="text-[10px] opacity-80">NT$ 1,650</div>
-            </button>
-            <button type="button" onclick="selectSessionType('eye_addon')" data-type="eye_addon" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
-              <div class="font-bold">體驗＋眼部加購</div>
-              <div class="text-[10px] opacity-80">NT$ 1,799</div>
-            </button>
-            <button type="button" onclick="selectSessionType('upgrade')" data-type="upgrade" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
-              <div class="font-bold">深層升級課程</div>
-              <div class="text-[10px] opacity-80">NT$ 1,899</div>
-            </button>
-            <button type="button" onclick="selectSessionType('buy_pkg')" data-type="buy_pkg" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
-              <div class="font-bold">購買 3 堂包堂</div>
-              <div class="text-[10px] opacity-80">$4,500｜自動 +3堂</div>
-            </button>
-            <button type="button" onclick="selectSessionType('use_pkg')" data-type="use_pkg" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
-              <div class="font-bold">包堂扣課</div>
-              <div class="text-[10px] opacity-80">$0｜自動 -1堂</div>
-            </button>
-            <button type="button" onclick="selectSessionType('no_show_fee')" data-type="no_show_fee" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
-              <div class="font-bold">當日取消／放鳥</div>
-              <div class="text-[10px] opacity-80">記錄場地費損耗</div>
-            </button>
-            <button type="button" onclick="selectSessionType('custom')" data-type="custom" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
-              <div class="font-bold">其他自訂項目</div>
-              <div class="text-[10px] opacity-80">好友價 / 補差額</div>
-            </button>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-cocoa-800">點選療程方案</label>
+            <button type="button" onclick="openServicePresetsModal()" class="tap-scale px-2.5 py-1 rounded-xl bg-cream-200/80 hover:bg-cream-300 text-cocoa-800 text-[11px] font-semibold">⚙️ 增刪／編輯方案</button>
           </div>
+          <input type="hidden" id="sess-type" value="trial">
+          <div id="sess-type-grid" class="grid grid-cols-2 gap-2"></div>
         </div>
 
         <div id="sess-custom-name-wrap" class="hidden">
@@ -1176,6 +1185,66 @@
     </div>
   </div>
 
+  <!-- ==================== SHEET: MANAGE SERVICE PRESETS ==================== -->
+  <div id="service-presets-modal" onclick="if(event.target===this) closeServicePresetsModal()" class="sheet-backdrop fixed inset-0 bg-cocoa-900/55 backdrop-blur-[2px] z-[55] hidden items-end justify-center">
+    <div class="sheet-panel bg-cream-50 w-full max-w-[480px] max-h-[90dvh] rounded-t-[28px] flex flex-col shadow-2xl border-t border-cream-300">
+      <div class="pt-3 pb-3 px-5 border-b border-cream-200 shrink-0">
+        <div class="w-10 h-1 bg-cream-300 rounded-full mx-auto mb-3"></div>
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-cocoa-900">管理療程方案方塊格</h3>
+            <p class="text-[11px] text-latte-600">可自由修改名稱與金額，或新增／刪除方塊格</p>
+          </div>
+          <button onclick="closeServicePresetsModal()" class="w-8 h-8 rounded-full bg-cream-200/80 text-cocoa-800 text-xs flex items-center justify-center">✕</button>
+        </div>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 safe-sheet-bottom">
+        <!-- Add / Edit Form -->
+        <form id="preset-form" onsubmit="saveServicePreset(event)" class="p-4 rounded-2xl bg-white border border-cream-300 space-y-3">
+          <input type="hidden" id="preset-edit-id">
+          <div class="flex items-center justify-between">
+            <span id="preset-form-heading" class="text-xs font-bold text-cocoa-900">＋ 新增療程方塊格</span>
+            <button type="button" id="preset-cancel-edit-btn" onclick="resetPresetForm()" class="hidden text-[11px] text-latte-600 underline">取消編輯</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="col-span-2">
+              <label class="block text-[11px] font-semibold text-cocoa-800 mb-1">方案名稱 <span class="text-blush-600">*</span></label>
+              <input type="text" id="preset-name" required placeholder="例：好友優惠、清粉刺＋耳燭" class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-cocoa-800 mb-1">預設金額 (NT$)</label>
+              <input type="number" id="preset-amount" required min="0" value="1500" class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-cream-300 font-bold text-cocoa-900 focus:outline-none focus:ring-2 focus:ring-latte-400">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-cocoa-800 mb-1">預設場地費 (NT$)</label>
+              <input type="number" id="preset-venue" required min="0" value="294" class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-cream-300 font-bold text-blush-600 focus:outline-none focus:ring-2 focus:ring-latte-400">
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] font-semibold text-cocoa-800 mb-1">包堂堂數自動異動</label>
+              <select id="preset-delta" class="w-full px-3 py-2 rounded-xl bg-cream-50 border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
+                <option value="0">不變動包堂堂數（一般單次課程）</option>
+                <option value="3">自動 +3 堂（購買 3 堂包堂）</option>
+                <option value="5">自動 +5 堂（購買 5 堂包堂）</option>
+                <option value="-1">自動 -1 堂（使用包堂扣課）</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" id="preset-submit-btn" class="tap-scale w-full py-2.5 rounded-xl bg-cocoa-800 text-cream-50 text-xs font-bold">新增方塊格</button>
+        </form>
+
+        <!-- Existing Presets List -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-bold text-cocoa-900">目前方案清單</span>
+            <button type="button" onclick="resetDefaultPresetsConfirm()" class="text-[11px] text-latte-600 underline">恢復預設方案</button>
+          </div>
+          <div id="service-presets-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== CONFIRM BOTTOM SHEET ==================== -->
   <div id="confirm-modal" class="sheet-backdrop fixed inset-0 bg-cocoa-900/50 backdrop-blur-[2px] z-[60] hidden items-end justify-center">
     <div class="sheet-panel bg-cream-50 w-full max-w-[480px] rounded-t-[28px] p-5 safe-sheet-bottom shadow-2xl border-t border-cream-300">
@@ -1196,6 +1265,7 @@
     const STORAGE_KEY_EXPENSES = 'atelier_skin_expenses_v1';
     const STORAGE_KEY_SALARIES = 'shuri_salaries_v1';
     const STORAGE_KEY_CONSUMABLES = 'shuri_consumables_v1';
+    const STORAGE_KEY_PRESETS = 'shuri_service_presets_v1';
     const STORAGE_KEY_INIT = 'atelier_skin_initialized_v1';
     const STORAGE_KEY_LOGO = 'shuri_custom_logo_v1';
     const STORAGE_KEY_GAS_URL = 'shuri_gas_url_v1';
@@ -1207,9 +1277,12 @@
     let expenses = [];
     let salaries = {};      // { '2026-06': 34150, ... }
     let consumables = [];   // [{ id, name, spec, price, usesPerUnit, notes }]
+    let servicePresets = [];
 
     let currentTab = 'dashboard';
     let currentSkinFilter = '全部';
+    let customerSortMode = 'default'; // 'default' | 'visits' | 'spent'
+    let vipRankMode = 'visits';       // 'visits' | 'spent'
     let ledgerMode = 'sessions'; // 'sessions' | 'expenses' | 'consumables'
     let ledgerShowAll = false;
 
@@ -1241,6 +1314,16 @@
         <line x1="18" y1="36" x2="27" y2="41" stroke="#C49A5B" stroke-width="4" stroke-linecap="round"/>
         <line x1="82" y1="36" x2="73" y2="41" stroke="#C49A5B" stroke-width="4" stroke-linecap="round"/>
       </svg>`;
+
+    const DEFAULT_SERVICE_PRESETS = [
+      { id: 'trial', name: '新客體驗', amount: 1500, venueCost: 294, packageDelta: 0 },
+      { id: 'single', name: '單堂原價／回訪', amount: 1650, venueCost: 294, packageDelta: 0 },
+      { id: 'eye_addon', name: '體驗＋眼部加購', amount: 1799, venueCost: 336, packageDelta: 0 },
+      { id: 'upgrade', name: '深層升級課程', amount: 1899, venueCost: 336, packageDelta: 0 },
+      { id: 'buy_pkg', name: '購買 3 堂包堂', amount: 4500, venueCost: 294, packageDelta: 3 },
+      { id: 'use_pkg', name: '包堂扣課', amount: 0, venueCost: 294, packageDelta: -1 },
+      { id: 'no_show_fee', name: '當日取消／放鳥', amount: 0, venueCost: 210, packageDelta: 0 }
+    ];
 
     const DEFAULT_CONSUMABLES = [
       { id: 'cons_1', name: '洗臉巾', spec: '200入', price: 95, usesPerUnit: 10, notes: '每次約20抽' },
@@ -1493,7 +1576,13 @@
       const savedExpenses = localStorage.getItem(STORAGE_KEY_EXPENSES);
       const savedSalaries = localStorage.getItem(STORAGE_KEY_SALARIES);
       const savedConsumables = localStorage.getItem(STORAGE_KEY_CONSUMABLES);
+      const savedPresets = localStorage.getItem(STORAGE_KEY_PRESETS);
       const isInitialized = localStorage.getItem(STORAGE_KEY_INIT);
+
+      servicePresets = savedPresets ? JSON.parse(savedPresets) : JSON.parse(JSON.stringify(DEFAULT_SERVICE_PRESETS));
+      if (!Array.isArray(servicePresets) || servicePresets.length === 0) {
+        servicePresets = JSON.parse(JSON.stringify(DEFAULT_SERVICE_PRESETS));
+      }
 
       if (!isInitialized && !savedCustomers && !savedSessions) {
         seedSampleData();
@@ -1517,6 +1606,7 @@
         localStorage.setItem(STORAGE_KEY_EXPENSES, JSON.stringify(expenses));
         localStorage.setItem(STORAGE_KEY_SALARIES, JSON.stringify(salaries));
         localStorage.setItem(STORAGE_KEY_CONSUMABLES, JSON.stringify(consumables));
+        localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(servicePresets));
         if (triggerCloudSync && getGasUrl() && isAutoSyncEnabled()) {
           scheduleCloudSync();
         }
@@ -1616,7 +1706,8 @@
           sessions,
           expenses,
           salaries,
-          consumables
+          consumables,
+          servicePresets
         };
 
         const res = await fetch(url, {
@@ -1687,6 +1778,9 @@
             consumables = Array.isArray(json.consumables) && json.consumables.length > 0
               ? json.consumables
               : JSON.parse(JSON.stringify(DEFAULT_CONSUMABLES));
+            if (Array.isArray(json.servicePresets) && json.servicePresets.length > 0) {
+              servicePresets = json.servicePresets;
+            }
 
             const repaired = repairBrokenSessionTitles();
             saveToStorage(repaired > 0);
@@ -2025,6 +2119,12 @@
       document.getElementById('kpi-unit-cost').textContent = `$${Math.round(calcTotalUnitConsumableCost())}`;
       document.getElementById('kpi-margin').textContent = `${margin}%`;
 
+      // Birthday Reminder Card (for selected dashboard month)
+      renderBirthdayCard(dashboardYM);
+
+      // VIP Customer Ranking Card
+      renderVipRankCard();
+
       // Renewal Reminders
       const renewalCustomers = customers.filter(c => {
         const hasHistory = sessions.some(s => s.customerId === c.id && (s.type === 'buy_pkg' || s.type === 'use_pkg'));
@@ -2139,9 +2239,138 @@
       }).join('');
     }
 
+    function parseBirthdayInfo(bdayStr) {
+      if (!bdayStr) return null;
+      const s = String(bdayStr).trim();
+      // YYYY-MM-DD or YYYY/MM/DD
+      let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+      if (m) return { year: parseInt(m[1], 10), month: parseInt(m[2], 10), day: parseInt(m[3], 10) };
+      // ROC 6 or 7 digits e.g. 871218 or 0871218
+      m = s.match(/^0?(\d{2,3})(\d{2})(\d{2})$/);
+      if (m) {
+        const rocY = parseInt(m[1], 10);
+        const mo = parseInt(m[2], 10);
+        const da = parseInt(m[3], 10);
+        if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+          return { year: rocY + 1911, month: mo, day: da };
+        }
+      }
+      // MM-DD or MM/DD or MM月DD日
+      m = s.match(/^(\d{1,2})[-\/月](\d{1,2})日?$/);
+      if (m) return { year: null, month: parseInt(m[1], 10), day: parseInt(m[2], 10) };
+      return null;
+    }
+
+    function renderBirthdayCard(ymStr) {
+      const targetMonth = parseInt(ymStr.split('-')[1], 10);
+      const today = new Date();
+      const todayM = today.getMonth() + 1;
+      const todayD = today.getDate();
+
+      document.getElementById('birthday-card-title').textContent = `${targetMonth} 月壽星提醒`;
+
+      const list = customers
+        .map(c => ({ c, info: parseBirthdayInfo(c.birthday) }))
+        .filter(item => item.info && item.info.month === targetMonth)
+        .sort((a, b) => a.info.day - b.info.day);
+
+      document.getElementById('birthday-count').textContent = `${list.length} 位`;
+      const el = document.getElementById('birthday-list');
+
+      if (list.length === 0) {
+        el.innerHTML = `<div class="text-center py-4 text-xs text-latte-500 bg-cream-100/70 rounded-2xl">${targetMonth} 月目前尚無已登記生日的壽星 🎂</div>`;
+        return;
+      }
+
+      el.innerHTML = list.map(({ c, info }) => {
+        const mdLabel = `${info.month}/${String(info.day).padStart(2, '0')}`;
+        let badgeHtml = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-cream-200/80 text-latte-700 shrink-0">${mdLabel}</span>`;
+        if (targetMonth === todayM) {
+          const diff = info.day - todayD;
+          if (diff === 0) {
+            badgeHtml = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blush-600 text-white shrink-0">🎉 今天生日</span>`;
+          } else if (diff > 0) {
+            badgeHtml = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blush-100 text-blush-600 shrink-0">${mdLabel} · 再${diff}天</span>`;
+          } else {
+            badgeHtml = `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-cream-100 text-latte-500 shrink-0">${mdLabel} · 已過</span>`;
+          }
+        }
+        return `
+          <div onclick="openCustomerDetail('${c.id}')" class="tap-scale p-3 rounded-2xl bg-white border border-cream-200 flex items-center justify-between gap-2 cursor-pointer">
+            <div class="min-w-0">
+              <div class="font-bold text-xs text-cocoa-900 truncate">${escapeHtml(c.name)} ${c.lineName ? `<span class="font-normal text-latte-600">(${escapeHtml(c.lineName)})</span>` : ''}</div>
+              <div class="text-[11px] text-latte-600 mt-0.5">${info.year ? `${info.year}/${mdLabel}` : mdLabel}${c.phone ? ` · ${escapeHtml(c.phone)}` : ''}</div>
+            </div>
+            ${badgeHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setVipRankMode(mode) {
+      vipRankMode = mode;
+      renderVipRankCard();
+    }
+
+    function openCustomersWithSort(mode) {
+      customerSortMode = mode;
+      switchTab('customers');
+    }
+
+    function renderVipRankCard() {
+      const btnVisits = document.getElementById('vip-sort-visits');
+      const btnSpent = document.getElementById('vip-sort-spent');
+      if (btnVisits && btnSpent) {
+        btnVisits.className = vipRankMode === 'visits'
+          ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white text-cocoa-900 shadow-sm'
+          : 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition text-latte-700';
+        btnSpent.className = vipRankMode === 'spent'
+          ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white text-cocoa-900 shadow-sm'
+          : 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition text-latte-700';
+      }
+
+      const ranked = customers
+        .map(c => ({ c, stats: getCustomerStats(c.id) }))
+        .filter(item => item.stats.visits > 0 || item.stats.totalSpent > 0)
+        .sort((a, b) => {
+          if (vipRankMode === 'spent') {
+            return (b.stats.totalSpent - a.stats.totalSpent) || (b.stats.visits - a.stats.visits);
+          }
+          return (b.stats.visits - a.stats.visits) || (b.stats.totalSpent - a.stats.totalSpent);
+        })
+        .slice(0, 5);
+
+      const el = document.getElementById('vip-rank-list');
+      if (ranked.length === 0) {
+        el.innerHTML = `<div class="text-center py-4 text-xs text-latte-500 bg-cream-100/70 rounded-2xl">尚無消費與回訪排行資料</div>`;
+        return;
+      }
+
+      const medals = ['🥇', '🥈', '🥉', '4', '5'];
+      el.innerHTML = ranked.map((item, idx) => `
+        <div onclick="openCustomerDetail('${item.c.id}')" class="tap-scale p-3 rounded-2xl bg-white border border-cream-200 flex items-center justify-between gap-2 cursor-pointer">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-6 text-center text-xs font-bold text-latte-700 shrink-0">${medals[idx] || (idx + 1)}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-xs text-cocoa-900 truncate">${escapeHtml(item.c.name)} ${item.c.lineName ? `<span class="font-normal text-latte-600">(${escapeHtml(item.c.lineName)})</span>` : ''}</div>
+              <div class="text-[10px] text-latte-600">回訪 ${item.stats.visits} 次 · 累計 $${item.stats.totalSpent.toLocaleString()}</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${vipRankMode === 'spent' ? 'bg-sage-100 text-sage-600' : 'bg-amber-100 text-amber-800'}">
+            ${vipRankMode === 'spent' ? `$${item.stats.totalSpent.toLocaleString()}` : `${item.stats.visits} 次`}
+          </span>
+        </div>
+      `).join('');
+    }
+
     // ==================== CUSTOMERS ====================
     function setSkinFilter(skin) {
       currentSkinFilter = skin;
+      renderCustomers();
+    }
+
+    function setCustomerSort(mode) {
+      customerSortMode = mode;
       renderCustomers();
     }
 
@@ -2162,11 +2391,24 @@
         }
       });
 
+      document.querySelectorAll('.cust-sort-btn').forEach(btn => {
+        if (btn.dataset.sort === customerSortMode) {
+          btn.classList.add('bg-cocoa-800', 'text-cream-50');
+          btn.classList.remove('bg-cream-100', 'text-latte-700');
+        } else {
+          btn.classList.remove('bg-cocoa-800', 'text-cream-50');
+          btn.classList.add('bg-cream-100', 'text-latte-700');
+        }
+      });
+
+      const currentCalMonth = new Date().getMonth() + 1;
       const query = document.getElementById('customer-search').value.trim().toLowerCase();
-      const filtered = customers.filter(c => {
+      let filtered = customers.filter(c => {
         const stats = getCustomerStats(c.id);
+        const bInfo = parseBirthdayInfo(c.birthday);
         let matchFilter = true;
-        if (currentSkinFilter === '包堂中') matchFilter = (Number(c.packageRemaining) || 0) > 0;
+        if (currentSkinFilter === '當月壽星') matchFilter = !!(bInfo && bInfo.month === currentCalMonth);
+        else if (currentSkinFilter === '包堂中') matchFilter = (Number(c.packageRemaining) || 0) > 0;
         else if (currentSkinFilter === '已付保留金') matchFilter = !!c.hasDeposit;
         else if (currentSkinFilter === '回訪熟客') matchFilter = stats.visits >= 2;
         else if (currentSkinFilter !== '全部') matchFilter = c.skinType === currentSkinFilter;
@@ -2178,6 +2420,20 @@
         return matchFilter && matchQuery;
       });
 
+      if (customerSortMode === 'visits') {
+        filtered = [...filtered].sort((a, b) => {
+          const sa = getCustomerStats(a.id);
+          const sb = getCustomerStats(b.id);
+          return (sb.visits - sa.visits) || (sb.totalSpent - sa.totalSpent);
+        });
+      } else if (customerSortMode === 'spent') {
+        filtered = [...filtered].sort((a, b) => {
+          const sa = getCustomerStats(a.id);
+          const sb = getCustomerStats(b.id);
+          return (sb.totalSpent - sa.totalSpent) || (sb.visits - sa.visits);
+        });
+      }
+
       document.getElementById('customer-count-label').textContent = `顯示 ${filtered.length} 位顧客（總計 ${customers.length} 位）`;
       const listEl = document.getElementById('customers-list');
       if (filtered.length === 0) {
@@ -2187,6 +2443,8 @@
 
       listEl.innerHTML = filtered.map(c => {
         const stats = getCustomerStats(c.id);
+        const bInfo = parseBirthdayInfo(c.birthday);
+        const isBdayMonth = bInfo && bInfo.month === currentCalMonth;
         const warnings = [];
         if (c.pregnant === '是') warnings.push(`懷孕${c.pregnantWeeks ? `(${c.pregnantWeeks})` : ''}`);
         if (c.allergy === '有') warnings.push('過敏史');
@@ -2203,6 +2461,7 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="font-bold text-sm text-cocoa-900">${escapeHtml(c.name)}</span>
+                    ${isBdayMonth ? `<span class="px-2 py-0.5 rounded-lg bg-blush-100 text-blush-600 text-[10px] font-bold">🎂 ${bInfo.month}/${bInfo.day}</span>` : ''}
                     ${c.skinType ? `<span class="px-2 py-0.5 rounded-lg bg-cream-200/80 text-latte-700 text-[10px] font-semibold">${escapeHtml(c.skinType)}肌</span>` : ''}
                     ${stats.visits >= 2 ? `<span class="px-2 py-0.5 rounded-lg bg-amber-100/90 text-amber-800 text-[10px] font-bold">回訪 ${stats.visits} 次</span>` : ''}
                     ${c.hasDeposit ? `<span class="px-2 py-0.5 rounded-lg bg-sage-100 text-sage-600 text-[10px] font-bold">已付$300</span>` : ''}
@@ -2486,6 +2745,144 @@
       modal.classList.add('hidden'); modal.classList.remove('flex');
     }
 
+    // ==================== SERVICE PRESETS MANAGER ====================
+    function formatPresetSubtext(p) {
+      if (Number(p.packageDelta) > 0) return `$${Number(p.amount).toLocaleString()}｜自動 +${p.packageDelta}堂`;
+      if (Number(p.packageDelta) < 0) return `$${Number(p.amount).toLocaleString()}｜自動 ${p.packageDelta}堂`;
+      if (Number(p.amount) === 0 && p.id === 'no_show_fee') return '記錄場地費損耗';
+      return `NT$ ${Number(p.amount).toLocaleString()}`;
+    }
+
+    function renderSessionTypeGrid() {
+      const grid = document.getElementById('sess-type-grid');
+      if (!grid) return;
+      const cards = servicePresets.map(p => `
+        <button type="button" onclick="selectSessionType('${p.id}')" data-type="${p.id}" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
+          <div class="font-bold truncate">${escapeHtml(p.name)}</div>
+          <div class="text-[10px] opacity-80 truncate">${escapeHtml(formatPresetSubtext(p))}</div>
+        </button>
+      `).join('');
+
+      grid.innerHTML = cards + `
+        <button type="button" onclick="selectSessionType('custom')" data-type="custom" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
+          <div class="font-bold">其他自訂項目</div>
+          <div class="text-[10px] opacity-80">單次手打名稱金額</div>
+        </button>
+      `;
+    }
+
+    function openServicePresetsModal() {
+      resetPresetForm();
+      renderServicePresetsList();
+      const modal = document.getElementById('service-presets-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function closeServicePresetsModal() {
+      const modal = document.getElementById('service-presets-modal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+      // Refresh the grid in session modal if open
+      const curType = document.getElementById('sess-type').value;
+      renderSessionTypeGrid();
+      selectSessionType(servicePresets.some(p => p.id === curType) ? curType : 'custom', false);
+    }
+
+    function renderServicePresetsList() {
+      const listEl = document.getElementById('service-presets-list');
+      if (!listEl) return;
+      if (servicePresets.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-6 text-xs text-latte-500 bg-white rounded-2xl border border-dashed border-cream-300">尚未建立方塊格，請由上方表單新增</div>`;
+        return;
+      }
+      listEl.innerHTML = servicePresets.map((p, idx) => `
+        <div class="p-3 rounded-2xl bg-white border border-cream-200 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold text-cocoa-900 truncate">${escapeHtml(p.name)}</div>
+            <div class="text-[10px] text-latte-600 mt-0.5">${escapeHtml(formatPresetSubtext(p))} · 預設場地 $${Number(p.venueCost) || 0}</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="editServicePreset('${p.id}')" class="tap-scale px-2.5 py-1.5 rounded-xl bg-cream-100 text-cocoa-800 text-[11px] font-semibold">編輯</button>
+            <button type="button" onclick="deleteServicePreset('${p.id}')" class="tap-scale px-2.5 py-1.5 rounded-xl bg-blush-100 text-blush-600 text-[11px] font-semibold">刪除</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function resetPresetForm() {
+      const form = document.getElementById('preset-form');
+      if (form) form.reset();
+      document.getElementById('preset-edit-id').value = '';
+      document.getElementById('preset-amount').value = 1500;
+      document.getElementById('preset-venue').value = 294;
+      document.getElementById('preset-delta').value = '0';
+      document.getElementById('preset-form-heading').textContent = '＋ 新增療程方塊格';
+      document.getElementById('preset-submit-btn').textContent = '新增方塊格';
+      document.getElementById('preset-cancel-edit-btn').classList.add('hidden');
+    }
+
+    function editServicePreset(presetId) {
+      const p = servicePresets.find(x => x.id === presetId);
+      if (!p) return;
+      document.getElementById('preset-edit-id').value = p.id;
+      document.getElementById('preset-name').value = p.name;
+      document.getElementById('preset-amount').value = Number(p.amount) || 0;
+      document.getElementById('preset-venue').value = Number(p.venueCost) || 0;
+      document.getElementById('preset-delta').value = String(Number(p.packageDelta) || 0);
+      document.getElementById('preset-form-heading').textContent = `✏️ 編輯方塊格｜${p.name}`;
+      document.getElementById('preset-submit-btn').textContent = '儲存修改';
+      document.getElementById('preset-cancel-edit-btn').classList.remove('hidden');
+      document.getElementById('preset-name').focus();
+    }
+
+    function saveServicePreset(e) {
+      e.preventDefault();
+      const editId = document.getElementById('preset-edit-id').value;
+      const name = document.getElementById('preset-name').value.trim();
+      const amount = parseInt(document.getElementById('preset-amount').value, 10) || 0;
+      const venueCost = parseInt(document.getElementById('preset-venue').value, 10) || 0;
+      const packageDelta = parseInt(document.getElementById('preset-delta').value, 10) || 0;
+      if (!name) return;
+
+      if (editId) {
+        const idx = servicePresets.findIndex(x => x.id === editId);
+        if (idx !== -1) {
+          servicePresets[idx] = { id: editId, name, amount, venueCost, packageDelta };
+        }
+        showToast('已更新療程方塊格 ✨');
+      } else {
+        servicePresets.push({ id: `preset_${Date.now()}`, name, amount, venueCost, packageDelta });
+        showToast('已新增療程方塊格 ✨');
+      }
+
+      saveToStorage();
+      resetPresetForm();
+      renderServicePresetsList();
+      renderSessionTypeGrid();
+    }
+
+    function deleteServicePreset(presetId) {
+      const p = servicePresets.find(x => x.id === presetId);
+      if (!p) return;
+      showConfirm('刪除療程方塊格', `確定要移除「${p.name}」這個快捷方塊格嗎？（不影響過去已記好的歷史紀錄）`, () => {
+        servicePresets = servicePresets.filter(x => x.id !== presetId);
+        saveToStorage();
+        renderServicePresetsList();
+        renderSessionTypeGrid();
+        showToast('已移除方塊格');
+      });
+    }
+
+    function resetDefaultPresetsConfirm() {
+      showConfirm('恢復預設方案', '確定要將療程方案方塊格恢復成系統預設的 7 個項目嗎？', () => {
+        servicePresets = JSON.parse(JSON.stringify(DEFAULT_SERVICE_PRESETS));
+        saveToStorage();
+        resetPresetForm();
+        renderServicePresetsList();
+        renderSessionTypeGrid();
+        showToast('已恢復預設療程方案 ✨');
+      });
+    }
+
     // ==================== SESSIONS (INCOME) ====================
     function openSessionModal(preselectedCustId = null, editSessionId = null) {
       if (customers.length === 0) {
@@ -2494,6 +2891,7 @@
         return;
       }
 
+      renderSessionTypeGrid();
       const selectEl = document.getElementById('sess-customer');
       selectEl.innerHTML = customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.lineName ? ` (${escapeHtml(c.lineName)})` : ''} - 剩 ${c.packageRemaining || 0} 堂</option>`).join('');
 
@@ -2507,8 +2905,10 @@
         document.getElementById('sess-date').value = s.date || todayISO();
         document.getElementById('sess-time').value = s.time || '14:00';
         onSessionCustomerChange(false);
-        selectSessionType(s.type || 'custom', false);
-        document.getElementById('sess-custom-name').value = s.type === 'custom' ? (s.title || '') : '';
+        const hasMatchingPreset = servicePresets.some(p => p.id === s.type);
+        const targetType = hasMatchingPreset ? s.type : 'custom';
+        selectSessionType(targetType, false);
+        document.getElementById('sess-custom-name').value = targetType === 'custom' ? (s.title || '') : '';
         document.getElementById('sess-amount').value = Number(s.amount) || 0;
         document.getElementById('sess-venue').value = Number(s.venueCost) || 0;
         document.getElementById('sess-deposit-used').checked = !!s.depositUsed;
@@ -2543,7 +2943,15 @@
       statusEl.classList.remove('hidden');
       statusEl.innerHTML = `狀態：<strong>剩 ${c.packageRemaining || 0} 堂</strong> ｜ ${c.hasDeposit ? '<span class="text-sage-600 font-bold">已預付 $300 保留金</span>' : '無預付保留金'}`;
       if (autoSuggestType && !document.getElementById('sess-id').value) {
-        selectSessionType((c.packageRemaining || 0) > 0 ? 'use_pkg' : 'trial');
+        const usePkgPreset = servicePresets.find(p => Number(p.packageDelta) < 0);
+        const firstPreset = servicePresets[0];
+        if ((c.packageRemaining || 0) > 0 && usePkgPreset) {
+          selectSessionType(usePkgPreset.id);
+        } else if (firstPreset) {
+          selectSessionType(firstPreset.id);
+        } else {
+          selectSessionType('custom');
+        }
       }
     }
 
@@ -2583,14 +2991,14 @@
       customWrap.classList.toggle('hidden', type !== 'custom');
 
       if (!fillDefaults) return;
-      if (type === 'trial') { amountInput.value = 1500; venueInput.value = 294; }
-      else if (type === 'single') { amountInput.value = 1650; venueInput.value = 294; }
-      else if (type === 'eye_addon') { amountInput.value = 1799; venueInput.value = 336; }
-      else if (type === 'upgrade') { amountInput.value = 1899; venueInput.value = 336; }
-      else if (type === 'buy_pkg') { amountInput.value = 4500; venueInput.value = 294; }
-      else if (type === 'use_pkg') { amountInput.value = 0; venueInput.value = 294; }
-      else if (type === 'no_show_fee') { amountInput.value = 0; venueInput.value = 210; }
-      else if (type === 'custom') { amountInput.value = 0; venueInput.value = 294; }
+      const preset = servicePresets.find(p => p.id === type);
+      if (preset) {
+        amountInput.value = Number(preset.amount) || 0;
+        venueInput.value = Number(preset.venueCost) || 0;
+      } else {
+        amountInput.value = 0;
+        venueInput.value = 294;
+      }
       highlightVenueChip();
     }
 
@@ -2618,7 +3026,6 @@
       const depositUsed = document.getElementById('sess-deposit-used').checked;
       let notes = document.getElementById('sess-notes').value.trim();
 
-      // If editing, temporarily revert old package delta to validate accurately
       if (existing && existing.packageDelta) {
         const oldCust = customers.find(x => x.id === existing.customerId);
         if (oldCust) oldCust.packageRemaining = Math.max(0, (oldCust.packageRemaining || 0) - existing.packageDelta);
@@ -2626,26 +3033,26 @@
 
       let title = '';
       let packageDelta = 0;
-      if (type === 'trial') title = '新客體驗課程 ($1,500)';
-      else if (type === 'single') title = '單堂原價課程 ($1,650)';
-      else if (type === 'eye_addon') title = '體驗＋眼部加購 ($1,799)';
-      else if (type === 'upgrade') title = '深層升級課程 ($1,899)';
-      else if (type === 'buy_pkg') { title = '購買 3 堂包堂方案 ($4,500)'; packageDelta = 3; }
-      else if (type === 'use_pkg') {
-        if ((c.packageRemaining || 0) <= 0) {
-          // Restore old delta if validation fails
-          if (existing && existing.packageDelta) {
-            const oldCust = customers.find(x => x.id === existing.customerId);
-            if (oldCust) oldCust.packageRemaining = Math.max(0, (oldCust.packageRemaining || 0) + existing.packageDelta);
+      const preset = servicePresets.find(p => p.id === type);
+
+      if (preset) {
+        packageDelta = Number(preset.packageDelta) || 0;
+        if (packageDelta < 0) {
+          if ((c.packageRemaining || 0) < Math.abs(packageDelta)) {
+            if (existing && existing.packageDelta) {
+              const oldCust = customers.find(x => x.id === existing.customerId);
+              if (oldCust) oldCust.packageRemaining = Math.max(0, (oldCust.packageRemaining || 0) + existing.packageDelta);
+            }
+            showToast(`「${c.name}」目前包堂餘額不足，無法扣課！`, 'error');
+            return;
           }
-          showToast(`「${c.name}」目前包堂餘額為 0，無法扣課！`, 'error');
-          return;
+          title = `${preset.name} (剩餘 ${c.packageRemaining + packageDelta} 堂)`;
+        } else if (preset.id === 'no_show_fee') {
+          title = preset.name;
+          if (!notes.includes('場地') && !notes.includes('取消')) notes = `【當日臨時取消／未到】 ${notes}`.trim();
+        } else {
+          title = amount > 0 ? `${preset.name} ($${amount.toLocaleString()})` : preset.name;
         }
-        title = `使用包堂扣課 (剩餘 ${c.packageRemaining - 1} 堂)`;
-        packageDelta = -1;
-      } else if (type === 'no_show_fee') {
-        title = '當日取消／放鳥場地損耗';
-        if (!notes.includes('場地')) notes = `【當日臨時取消／未到】 ${notes}`.trim();
       } else {
         title = document.getElementById('sess-custom-name').value.trim() || '自訂療程項目';
       }
@@ -3090,7 +3497,7 @@
     }
 
     function exportJSON() {
-      const payload = { exportedAt: new Date().toISOString(), customers, sessions, expenses, salaries, consumables };
+      const payload = { exportedAt: new Date().toISOString(), customers, sessions, expenses, salaries, consumables, servicePresets };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -3120,6 +3527,9 @@
               consumables = Array.isArray(parsed.consumables) && parsed.consumables.length > 0
                 ? parsed.consumables
                 : JSON.parse(JSON.stringify(DEFAULT_CONSUMABLES));
+              if (Array.isArray(parsed.servicePresets) && parsed.servicePresets.length > 0) {
+                servicePresets = parsed.servicePresets;
+              }
               repairBrokenSessionTitles();
               saveToStorage(true);
               switchTab('dashboard');
