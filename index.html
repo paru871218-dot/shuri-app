@@ -341,14 +341,28 @@
 
         <!-- 6-Month Revenue vs Net Profit Trend -->
         <div class="bg-cream-50 rounded-3xl p-4 border border-cream-300/80 shadow-sm">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-bold text-cocoa-900">近 6 個月收支趨勢</h3>
-            <div class="flex items-center gap-3 text-[10px] text-latte-700">
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-cream-300 inline-block"></span>營業額</span>
-              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-latte-600 inline-block"></span>總淨利</span>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <h3 class="text-sm font-bold text-cocoa-900 shrink-0">近 6 個月收支趨勢</h3>
+              <span id="trend-range-label" class="px-2 py-0.5 rounded-full bg-cream-200/80 text-latte-700 text-[10px] font-semibold truncate">2026年</span>
+            </div>
+            <div class="flex items-center gap-2.5 text-[10px] text-latte-700 shrink-0">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-cream-300 inline-block"></span>營業額</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-latte-600 inline-block"></span>總淨利</span>
             </div>
           </div>
-          <div id="trend-chart" class="grid grid-cols-6 gap-2 items-end h-36 pt-5 px-1 border-b border-cream-200"></div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="shiftTrendWindow(-1)" aria-label="往前一個月" class="tap-scale w-7 h-10 rounded-xl bg-cream-100 hover:bg-cream-200 border border-cream-300/70 text-cocoa-800 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <div id="trend-chart-swipe-area" class="flex-1 min-w-0 touch-pan-y select-none">
+              <div id="trend-chart" class="grid grid-cols-6 gap-1.5 items-end h-40 pt-5 px-0.5 border-b border-cream-200"></div>
+            </div>
+            <button type="button" onclick="shiftTrendWindow(1)" aria-label="往後一個月" class="tap-scale w-7 h-10 rounded-xl bg-cream-100 hover:bg-cream-200 border border-cream-300/70 text-cocoa-800 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+          <p class="text-[10px] text-latte-500 text-center mt-1.5">← 點左右箭頭或左右滑動切換月份／點擊長條查看當月 →</p>
         </div>
 
         <!-- Recent Activity -->
@@ -860,7 +874,7 @@
   </div>
 
   <!-- ==================== SHEET 3: ADD SESSION (INCOME) ==================== -->
-  <div id="session-modal" onclick="if(event.target===this) closeSessionModal()" class="sheet-backdrop fixed inset-0 bg-cocoa-900/50 backdrop-blur-[2px] z-40 hidden items-end justify-center">
+  <div id="session-modal" onclick="if(event.target===this) closeSessionModal()" class="sheet-backdrop fixed inset-0 bg-cocoa-900/50 backdrop-blur-[2px] z-50 hidden items-end justify-center">
     <div class="sheet-panel bg-cream-50 w-full max-w-[480px] max-h-[92dvh] rounded-t-[28px] flex flex-col shadow-2xl border-t border-cream-300">
       <div class="pt-3 pb-3 px-5 border-b border-cream-200 shrink-0">
         <div class="w-10 h-1 bg-cream-300 rounded-full mx-auto mb-3"></div>
@@ -1201,7 +1215,9 @@
 
     const nowInit = new Date();
     let dashboardYM = `${nowInit.getFullYear()}-${String(nowInit.getMonth() + 1).padStart(2, '0')}`;
+    let trendEndYM = dashboardYM;
     let ledgerYM = dashboardYM;
+    let activeDetailCustomerId = null;
 
     let isSyncing = false;
     let syncTimer = null;
@@ -1247,6 +1263,7 @@
         registerServiceWorker();
         generateAppleTouchIcon();
         initSwipeGestures();
+        initTrendChartSwipe();
         loadFromStorage();
         applySavedLogo();
         loadSyncSettingsUI();
@@ -1256,6 +1273,39 @@
         showToast('系統載入發生異常，請重新整理', 'error');
       }
     });
+
+    function initTrendChartSwipe() {
+      const area = document.getElementById('trend-chart-swipe-area');
+      if (!area) return;
+      let startX = 0;
+      let startY = 0;
+      area.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      area.addEventListener('touchend', (e) => {
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          // Swipe right => see earlier months (-1); Swipe left => see later months (+1)
+          shiftTrendWindow(dx > 0 ? -1 : 1);
+        }
+      }, { passive: true });
+    }
+
+    function repairBrokenSessionTitles() {
+      let fixedCount = 0;
+      sessions.forEach(s => {
+        if (s && typeof s.title === 'string' && /\(\s*,\d{3}\)/.test(s.title)) {
+          const thousands = (Number(s.amount) >= 1000) ? Math.floor(Number(s.amount) / 1000) : 1;
+          s.title = s.title.replace(/\(\s*,(\d{3})\)/g, (_, d3) => `($${thousands},${d3})`);
+          fixedCount++;
+        }
+      });
+      return fixedCount;
+    }
 
     // ==================== LINE-STYLE SWIPE-LEFT ENGINE ====================
     const SWIPE_OPEN_WIDTH = 148;
@@ -1454,6 +1504,9 @@
         expenses = savedExpenses ? JSON.parse(savedExpenses) : [];
         salaries = savedSalaries ? JSON.parse(savedSalaries) : {};
         consumables = savedConsumables ? JSON.parse(savedConsumables) : JSON.parse(JSON.stringify(DEFAULT_CONSUMABLES));
+        if (repairBrokenSessionTitles() > 0) {
+          saveToStorage(true);
+        }
       }
     }
 
@@ -1635,7 +1688,8 @@
               ? json.consumables
               : JSON.parse(JSON.stringify(DEFAULT_CONSUMABLES));
 
-            saveToStorage(false);
+            const repaired = repairBrokenSessionTitles();
+            saveToStorage(repaired > 0);
             updateSyncStatusBadge('synced', '已從雲端試算表還原 ✓');
             switchTab('dashboard');
             showToast(`已還原 ${customers.length} 位顧客與 ${sessions.length + expenses.length} 筆帳務 ✨`);
@@ -1902,14 +1956,21 @@
 
     function shiftDashboardMonth(delta) {
       dashboardYM = shiftYM(dashboardYM, delta);
+      trendEndYM = dashboardYM;
       renderDashboard();
     }
 
     function resetDashboardMonth() {
       const now = new Date();
       dashboardYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      trendEndYM = dashboardYM;
       renderDashboard();
       showToast('已切回本月總覽');
+    }
+
+    function shiftTrendWindow(delta) {
+      trendEndYM = shiftYM(trendEndYM, delta);
+      renderTrendChart(trendEndYM);
     }
 
     function shiftLedgerMonth(delta) {
@@ -1985,7 +2046,7 @@
         `).join('');
       }
 
-      renderTrendChart(dashboardYM);
+      renderTrendChart(trendEndYM);
 
       const combined = [
         ...sessions.map(s => ({
@@ -2029,21 +2090,33 @@
       }
     }
 
-    function renderTrendChart(baseYM) {
-      const [yStr, mStr] = baseYM.split('-');
+    function renderTrendChart(endYM) {
+      const [yStr, mStr] = endYM.split('-');
       const baseY = parseInt(yStr, 10);
       const baseM = parseInt(mStr, 10) - 1;
 
       const data = [];
       for (let i = 5; i >= 0; i--) {
         const d = new Date(baseY, baseM - i, 1);
-        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        const label = `${d.getMonth() + 1}月`;
+        const year = d.getFullYear();
+        const month = d.getMonth() + 1;
+        const ym = `${year}-${String(month).padStart(2, '0')}`;
+        const label = `${month}月`;
         const rev = sessions.filter(s => s.date.startsWith(ym)).reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
         const venue = sessions.filter(s => s.date.startsWith(ym)).reduce((sum, s) => sum + (Number(s.venueCost) || 0), 0);
         const exp = expenses.filter(e => e.date.startsWith(ym)).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
         const net = Math.max(0, rev - venue - exp);
-        data.push({ ym, label, rev, net });
+        data.push({ ym, year, month, label, rev, net });
+      }
+
+      // Update year range pill in header
+      const rangeEl = document.getElementById('trend-range-label');
+      if (rangeEl && data.length === 6) {
+        const first = data[0];
+        const last = data[5];
+        rangeEl.textContent = first.year === last.year
+          ? `${first.year}年 ${first.month}月–${last.month}月`
+          : `${first.year}/${first.month} – ${last.year}/${last.month}`;
       }
 
       const maxVal = Math.max(...data.map(m => m.rev), 5000);
@@ -2051,15 +2124,16 @@
       el.innerHTML = data.map(m => {
         const revPct = Math.round((m.rev / maxVal) * 100);
         const netPct = Math.round((m.net / maxVal) * 100);
-        const isCurrent = m.ym === baseYM;
+        const isSelected = m.ym === dashboardYM;
         return `
           <div onclick="dashboardYM='${m.ym}'; renderDashboard();" class="flex flex-col items-center h-full justify-end cursor-pointer">
             <div class="text-[9px] text-latte-600 font-semibold mb-1 whitespace-nowrap">${m.net > 0 ? `$${Math.round(m.net / 100) / 10}k` : ''}</div>
             <div class="w-full flex items-end justify-center gap-1 h-24">
               <div style="height: ${Math.max(revPct, 5)}%" class="w-2.5 bg-cream-300 rounded-t-md transition-all duration-300"></div>
-              <div style="height: ${Math.max(netPct, 5)}%" class="w-2.5 ${isCurrent ? 'bg-cocoa-800' : 'bg-latte-500'} rounded-t-md transition-all duration-300"></div>
+              <div style="height: ${Math.max(netPct, 5)}%" class="w-2.5 ${isSelected ? 'bg-cocoa-800' : 'bg-latte-500'} rounded-t-md transition-all duration-300"></div>
             </div>
-            <span class="text-[10px] ${isCurrent ? 'font-bold text-cocoa-900' : 'text-latte-600'} mt-1.5">${m.label}</span>
+            <span class="text-[10px] ${isSelected ? 'font-bold text-cocoa-900' : 'text-latte-600'} mt-1.5 leading-tight">${m.label}</span>
+            <span class="text-[8px] ${isSelected ? 'text-cocoa-800 font-semibold' : 'text-latte-400'} leading-tight pb-0.5">${m.year}</span>
           </div>
         `;
       }).join('');
@@ -2262,6 +2336,7 @@
     function openCustomerDetail(customerId) {
       const c = customers.find(x => x.id === customerId);
       if (!c) return;
+      activeDetailCustomerId = c.id;
 
       const stats = getCustomerStats(c.id);
       document.getElementById('detail-avatar').textContent = c.name.charAt(0);
@@ -2332,18 +2407,21 @@
         <div class="space-y-2.5">
           <div class="flex items-center justify-between">
             <h4 class="text-xs font-bold text-cocoa-900">歷史到店紀錄 (${custSessions.length})</h4>
-            <button onclick="closeCustomerDetailModal(); openSessionModal('${c.id}');" class="tap-scale px-3 py-1.5 rounded-xl bg-cocoa-800 text-cream-50 text-[11px] font-semibold">+ 記此客療程</button>
+            <button onclick="openSessionModal('${c.id}');" class="tap-scale px-3 py-1.5 rounded-xl bg-cocoa-800 text-cream-50 text-[11px] font-semibold">+ 記此客療程</button>
           </div>
-          ${custSessions.length === 0 ? `<div class="text-center py-5 text-xs text-latte-500 bg-white rounded-2xl border border-cream-200">尚無到店消費紀錄</div>` : custSessions.map(s => `
-            <div class="p-3 rounded-2xl bg-white border border-cream-200 text-xs space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-cocoa-900">${s.date} · ${escapeHtml(s.title)}</span>
-                <span class="font-bold text-sage-600">NT$ ${Number(s.amount).toLocaleString()}</span>
+          ${custSessions.length === 0 ? `<div class="text-center py-5 text-xs text-latte-500 bg-white rounded-2xl border border-cream-200">尚無到店消費紀錄</div>` : custSessions.map(s => buildSwipeRow(`
+            <div onclick="safeSwipeTap(event, () => openSessionModal(null, '${s.id}'))" class="swipe-content p-3.5 rounded-2xl bg-white border border-cream-200 text-xs space-y-1.5 cursor-pointer">
+              <div class="flex items-start justify-between gap-2">
+                <span class="font-bold text-cocoa-900 leading-snug">${s.date} · ${escapeHtml(s.title)}</span>
+                <span class="font-bold text-sage-600 shrink-0">NT$ ${Number(s.amount).toLocaleString()}</span>
               </div>
-              <div class="text-[10px] text-latte-600">場地費 $${s.venueCost} ｜ 單筆淨利 $${(Number(s.amount) - Number(s.venueCost)).toLocaleString()}</div>
-              ${s.notes ? `<p class="text-[11px] text-latte-700 leading-relaxed">${escapeHtml(s.notes)}</p>` : ''}
+              <div class="flex items-center justify-between gap-2 text-[10px] text-latte-600">
+                <span>場地費 $${s.venueCost} ｜ 單筆淨利 $${(Number(s.amount) - Number(s.venueCost)).toLocaleString()}</span>
+                <button type="button" onclick="event.stopPropagation(); openSessionModal(null, '${s.id}')" class="tap-scale px-2 py-0.5 rounded-lg bg-cream-100 hover:bg-cream-200 text-cocoa-800 font-semibold shrink-0">✏️ 編輯</button>
+              </div>
+              ${s.notes ? `<p class="text-[11px] text-latte-700 leading-relaxed pt-0.5">${escapeHtml(s.notes)}</p>` : ''}
             </div>
-          `).join('')}
+          `, `openSessionModal(null, '${s.id}')`, `deleteSessionConfirm('${s.id}')`, 'rounded-2xl')).join('')}
         </div>
       `;
 
@@ -2352,6 +2430,7 @@
     }
 
     function closeCustomerDetailModal() {
+      activeDetailCustomerId = null;
       const modal = document.getElementById('customer-detail-modal');
       modal.classList.add('hidden'); modal.classList.remove('flex');
     }
@@ -2955,6 +3034,11 @@
       if (currentTab === 'dashboard') renderDashboard();
       if (currentTab === 'customers') renderCustomers();
       if (currentTab === 'ledger') renderLedger();
+      if (activeDetailCustomerId) {
+        const stillExists = customers.some(c => c.id === activeDetailCustomerId);
+        if (stillExists) openCustomerDetail(activeDetailCustomerId);
+        else closeCustomerDetailModal();
+      }
     }
 
     // ==================== EXPORT / IMPORT ====================
@@ -3036,6 +3120,7 @@
               consumables = Array.isArray(parsed.consumables) && parsed.consumables.length > 0
                 ? parsed.consumables
                 : JSON.parse(JSON.stringify(DEFAULT_CONSUMABLES));
+              repairBrokenSessionTitles();
               saveToStorage(true);
               switchTab('dashboard');
               showToast('資料匯入完成 ✨');
