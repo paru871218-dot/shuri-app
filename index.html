@@ -135,12 +135,11 @@
       inset: 0 0 0 auto;
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 4px 4px 10px;
+      padding: 4px 4px 4px 8px;
       z-index: 1;
     }
     .swipe-btn {
-      width: 66px;
+      width: 68px;
       height: calc(100% - 4px);
       border-radius: 18px;
       display: flex;
@@ -155,9 +154,6 @@
     }
     .swipe-btn:active {
       transform: scale(0.94);
-    }
-    .swipe-btn-edit {
-      background-color: #9E7B47;
     }
     .swipe-btn-delete {
       background-color: #EB4343;
@@ -283,48 +279,26 @@
 
         <!-- 3 Quick Mini KPI Tiles -->
         <div class="grid grid-cols-3 gap-2.5">
-          <div class="bg-cream-50 rounded-2xl p-3.5 border border-cream-300/80 shadow-sm">
-            <span class="text-[11px] text-latte-600 block">本月接客</span>
-            <div class="mt-1 flex items-baseline gap-1">
-              <span id="kpi-visits" class="text-xl font-bold text-cocoa-800">0</span>
-              <span class="text-[11px] text-latte-600">人次</span>
+          <div class="bg-cream-50 rounded-2xl p-3 border border-cream-300/70 text-center">
+            <span class="text-[10px] text-latte-600 block">本月接客</span>
+            <div class="mt-1 flex items-baseline justify-center gap-0.5">
+              <span id="kpi-visits" class="text-lg font-bold text-cocoa-800">0</span>
+              <span class="text-[10px] text-latte-600">人次</span>
             </div>
           </div>
-          <div class="bg-cream-50 rounded-2xl p-3.5 border border-cream-300/80 shadow-sm">
-            <span class="text-[11px] text-latte-600 block">單客耗材均價</span>
-            <div class="mt-1 flex items-baseline gap-1">
+          <div class="bg-cream-50 rounded-2xl p-3 border border-cream-300/70 text-center">
+            <span class="text-[10px] text-latte-600 block">單客耗材</span>
+            <div class="mt-1 flex items-baseline justify-center gap-0.5">
               <span id="kpi-unit-cost" class="text-lg font-bold text-latte-600">$0</span>
               <span class="text-[10px] text-latte-600">/人</span>
             </div>
           </div>
-          <div class="bg-cream-50 rounded-2xl p-3.5 border border-cream-300/80 shadow-sm">
-            <span class="text-[11px] text-latte-600 block">本月淨利率</span>
-            <div class="mt-1 flex items-baseline gap-1">
-              <span id="kpi-margin" class="text-xl font-bold text-sage-600">0%</span>
+          <div class="bg-cream-50 rounded-2xl p-3 border border-cream-300/70 text-center">
+            <span class="text-[10px] text-latte-600 block">本月淨利率</span>
+            <div class="mt-1">
+              <span id="kpi-margin" class="text-lg font-bold text-sage-600">0%</span>
             </div>
           </div>
-        </div>
-
-        <!-- Quick Shortcuts Row -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <button onclick="openSessionModal()" class="tap-scale bg-cream-50 hover:bg-white border border-cream-300 rounded-2xl p-3.5 flex items-center gap-3 text-left shadow-sm">
-            <div class="w-10 h-10 rounded-xl bg-sage-100 text-sage-600 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            </div>
-            <div>
-              <div class="text-xs font-bold text-cocoa-900">記療程收入</div>
-              <div class="text-[10px] text-latte-600">附場地時數快選</div>
-            </div>
-          </button>
-          <button onclick="openExpenseModal()" class="tap-scale bg-cream-50 hover:bg-white border border-cream-300 rounded-2xl p-3.5 flex items-center gap-3 text-left shadow-sm">
-            <div class="w-10 h-10 rounded-xl bg-blush-100 text-blush-600 flex items-center justify-center shrink-0">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
-            </div>
-            <div>
-              <div class="text-xs font-bold text-cocoa-900">記材料支出</div>
-              <div class="text-[10px] text-latte-600">置物櫃 / 耗材補貨</div>
-            </div>
-          </button>
         </div>
 
         <!-- Monthly Booking Calendar (月曆預約表) -->
@@ -435,7 +409,6 @@
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
             </button>
           </div>
-          <p class="text-[10px] text-latte-500 text-center mt-1.5">← 點左右箭頭或左右滑動切換月份／點擊長條查看當月 →</p>
         </div>
       </section>
 
@@ -476,7 +449,6 @@
 
         <div class="flex items-center justify-between px-1">
           <span id="customer-count-label" class="text-[11px] text-latte-600 font-medium">共 0 位顧客</span>
-          <span class="text-[10px] text-latte-500">← 卡片左滑可編輯／刪除</span>
         </div>
 
         <div id="customers-list" class="space-y-2.5"></div>
@@ -513,10 +485,6 @@
 
         <!-- Dynamic Summary Strip -->
         <div id="ledger-summary-strip" class="grid grid-cols-3 gap-2 bg-cream-50 p-3 rounded-2xl border border-cream-300/80 text-center"></div>
-
-        <div class="flex items-center justify-end px-1">
-          <span class="text-[10px] text-latte-500">← 卡片左滑可編輯／刪除</span>
-        </div>
 
         <!-- Ledger List -->
         <div id="ledger-list" class="space-y-2.5"></div>
@@ -682,48 +650,25 @@
         <h3 class="text-base font-bold text-cocoa-900">快速新增紀錄</h3>
         <button onclick="closeQuickActionSheet()" class="w-8 h-8 rounded-full bg-cream-200/80 text-cocoa-800 text-xs flex items-center justify-center">✕</button>
       </div>
-      <div class="grid grid-cols-1 gap-2.5">
-        <button onclick="closeQuickActionSheet(); openAppointmentModal();" class="tap-scale flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-cream-300 text-left shadow-sm">
-          <div class="w-10 h-10 rounded-2xl bg-latte-400/20 text-latte-700 flex items-center justify-center text-lg shrink-0">📅</div>
-          <div class="flex-1">
-            <div class="text-sm font-bold text-cocoa-900">新增預約客人</div>
-            <div class="text-[11px] text-latte-600">排入月曆預約表、標記保留金與包廂預訂</div>
-          </div>
-          <span class="text-latte-500">›</span>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="closeQuickActionSheet(); openAppointmentModal();" class="tap-scale flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-white border border-cream-300/80 shadow-sm">
+          <div class="w-11 h-11 rounded-2xl bg-latte-400/20 text-latte-700 flex items-center justify-center text-xl">📅</div>
+          <div class="text-xs font-bold text-cocoa-900">新增預約</div>
         </button>
-        <button onclick="closeQuickActionSheet(); openSessionModal();" class="tap-scale flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-cream-300 text-left shadow-sm">
-          <div class="w-10 h-10 rounded-2xl bg-sage-100 text-sage-600 flex items-center justify-center text-lg shrink-0">✨</div>
-          <div class="flex-1">
-            <div class="text-sm font-bold text-cocoa-900">記一筆療程收入</div>
-            <div class="text-[11px] text-latte-600">體驗、單堂、加購眼部、包堂與場地費快選</div>
-          </div>
-          <span class="text-latte-500">›</span>
+        <button onclick="closeQuickActionSheet(); openSessionModal();" class="tap-scale flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-white border border-cream-300/80 shadow-sm">
+          <div class="w-11 h-11 rounded-2xl bg-sage-100 text-sage-600 flex items-center justify-center text-xl">✨</div>
+          <div class="text-xs font-bold text-cocoa-900">療程收入</div>
         </button>
-        <button onclick="closeQuickActionSheet(); openExpenseModal();" class="tap-scale flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-cream-300 text-left shadow-sm">
-          <div class="w-10 h-10 rounded-2xl bg-blush-100 text-blush-600 flex items-center justify-center text-lg shrink-0">🧾</div>
-          <div class="flex-1">
-            <div class="text-sm font-bold text-cocoa-900">記一筆材料／日常支出</div>
-            <div class="text-[11px] text-latte-600">置物櫃月租、化妝棉、軟膜粉、器材補貨</div>
-          </div>
-          <span class="text-latte-500">›</span>
+        <button onclick="closeQuickActionSheet(); openExpenseModal();" class="tap-scale flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-white border border-cream-300/80 shadow-sm">
+          <div class="w-11 h-11 rounded-2xl bg-blush-100 text-blush-600 flex items-center justify-center text-xl">🧾</div>
+          <div class="text-xs font-bold text-cocoa-900">材料支出</div>
         </button>
-        <button onclick="closeQuickActionSheet(); openCustomerFormModal();" class="tap-scale flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-cream-300 text-left shadow-sm">
-          <div class="w-10 h-10 rounded-2xl bg-cream-200 text-cocoa-800 flex items-center justify-center text-lg shrink-0">👤</div>
-          <div class="flex-1">
-            <div class="text-sm font-bold text-cocoa-900">建立新顧客資料卡</div>
-            <div class="text-[11px] text-latte-600">膚質評估、禁忌確認、保養習慣與保留金</div>
-          </div>
-          <span class="text-latte-500">›</span>
-        </button>
-        <button onclick="closeQuickActionSheet(); openConsumableModal();" class="tap-scale flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-cream-300 text-left shadow-sm">
-          <div class="w-10 h-10 rounded-2xl bg-amber-100/80 text-amber-800 flex items-center justify-center text-lg shrink-0">🧴</div>
-          <div class="flex-1">
-            <div class="text-sm font-bold text-cocoa-900">新增單客耗材試算項目</div>
-            <div class="text-[11px] text-latte-600">記錄品項單價與可用人次，精算每位客人成本</div>
-          </div>
-          <span class="text-latte-500">›</span>
+        <button onclick="closeQuickActionSheet(); openCustomerFormModal();" class="tap-scale flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-white border border-cream-300/80 shadow-sm">
+          <div class="w-11 h-11 rounded-2xl bg-cream-200 text-cocoa-800 flex items-center justify-center text-xl">👤</div>
+          <div class="text-xs font-bold text-cocoa-900">新增客卡</div>
         </button>
       </div>
+      <button onclick="closeQuickActionSheet(); openConsumableModal();" class="tap-scale w-full py-2.5 rounded-2xl bg-cream-100 text-latte-700 text-xs font-semibold">🧴 新增單客耗材試算</button>
     </div>
   </div>
 
@@ -989,19 +934,19 @@
           </div>
         </div>
 
-        <!-- Quick Tap Service Type Pills (Customizable) -->
+        <!-- Quick Tap Service Type Pills (Multi-Select & Customizable) -->
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-semibold text-cocoa-800">點選療程方案</label>
+            <label class="text-xs font-semibold text-cocoa-800">點選療程方案 <span class="text-[10px] font-normal text-latte-600">（可複選）</span></label>
             <button type="button" onclick="openServicePresetsModal()" class="tap-scale px-2.5 py-1 rounded-xl bg-cream-200/80 hover:bg-cream-300 text-cocoa-800 text-[11px] font-semibold">⚙️ 增刪／編輯方案</button>
           </div>
-          <input type="hidden" id="sess-type" value="trial">
           <div id="sess-type-grid" class="grid grid-cols-2 gap-2"></div>
+          <p id="sess-selected-summary" class="hidden text-[11px] font-semibold text-cocoa-800 bg-cream-200/70 px-3 py-1.5 rounded-xl mt-2"></p>
         </div>
 
         <div id="sess-custom-name-wrap" class="hidden">
-          <label class="block text-xs font-semibold text-cocoa-800 mb-1">自訂項目名稱</label>
-          <input type="text" id="sess-custom-name" placeholder="例：好友優惠 $1,400、舊客+眼部 $1,699" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
+          <label class="block text-xs font-semibold text-cocoa-800 mb-1">項目名稱</label>
+          <input type="text" id="sess-custom-name" placeholder="輸入療程名稱" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -1224,6 +1169,13 @@
         </div>
       </div>
 
+      <!-- Receipt Pagination Controls (Shown when > 4 sessions) -->
+      <div id="receipt-pagination" class="hidden items-center justify-between gap-2 bg-cream-50/95 p-1.5 rounded-2xl shadow-md">
+        <button type="button" id="receipt-prev-btn" onclick="changeReceiptPage(-1)" class="tap-scale px-3.5 py-2 rounded-xl bg-cream-100 text-cocoa-800 text-xs font-bold disabled:opacity-35">‹ 上一頁</button>
+        <span id="receipt-page-indicator" class="text-xs font-bold text-cocoa-800">第 1 / 1 頁</span>
+        <button type="button" id="receipt-next-btn" onclick="changeReceiptPage(1)" class="tap-scale px-3.5 py-2 rounded-xl bg-cream-100 text-cocoa-800 text-xs font-bold disabled:opacity-35">下一頁 ›</button>
+      </div>
+
       <button onclick="closeReceiptModal()" class="tap-scale w-full py-3 rounded-2xl bg-cream-50 text-cocoa-800 text-xs font-bold shadow-md">關閉視窗</button>
       <p class="text-center text-[11px] text-cream-100/90">💡 直接手機截圖此張電子憑證即可傳給客人留存</p>
     </div>
@@ -1243,20 +1195,22 @@
       <form id="appointment-form" onsubmit="saveAppointment(event)" class="p-5 overflow-y-auto space-y-4 text-sm">
         <input type="hidden" id="appt-id">
 
-        <!-- Customer Picker (Existing or Quick New Guest) -->
-        <div>
-          <label class="block text-xs font-semibold text-cocoa-800 mb-1">預約顧客 <span class="text-blush-600">*</span></label>
-          <select id="appt-customer-select" onchange="onApptCustomerSelectChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400"></select>
-        </div>
-
-        <div id="appt-new-guest-wrap" class="grid grid-cols-2 gap-2.5 hidden">
-          <div>
-            <label class="block text-xs font-semibold text-cocoa-800 mb-1">新客姓名／暱稱 <span class="text-blush-600">*</span></label>
-            <input type="text" id="appt-guest-name" placeholder="例：陳小姐 / IG暱稱" class="w-full px-3 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
+        <!-- Smart Autocomplete Customer Input -->
+        <div class="relative space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-cocoa-800">預約顧客 <span class="text-blush-600">*</span></label>
+            <span id="appt-customer-badge" class="text-[10px] font-semibold text-latte-600">輸入名字自動搜尋舊客</span>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-cocoa-800 mb-1">聯絡電話／LINE</label>
-            <input type="text" id="appt-guest-contact" placeholder="選填" class="w-full px-3 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
+          <input type="hidden" id="appt-selected-cust-id">
+          <div class="relative">
+            <input type="text" id="appt-guest-name" required autocomplete="off" oninput="onApptGuestInput()" onfocus="onApptGuestInput()" placeholder="打第一個字立即列出舊客，或輸入新客姓名" class="w-full px-3.5 py-2.5 pr-9 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
+            <button type="button" id="appt-clear-guest-btn" onclick="clearApptCustomerSelection()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-cream-200 text-cocoa-800 text-[10px] flex items-center justify-center">✕</button>
+          </div>
+          <!-- Live Autocomplete Dropdown -->
+          <div id="appt-customer-suggestions" class="hidden absolute left-0 right-0 z-30 bg-white rounded-2xl border border-cream-300 shadow-xl max-h-48 overflow-y-auto divide-y divide-cream-100"></div>
+
+          <div id="appt-contact-wrap">
+            <input type="text" id="appt-guest-contact" placeholder="聯絡電話／LINE（選填）" class="w-full px-3.5 py-2 rounded-xl bg-white border border-cream-200 text-xs focus:outline-none focus:ring-2 focus:ring-latte-400">
           </div>
         </div>
 
@@ -1294,6 +1248,7 @@
             <label class="cursor-pointer"><input type="radio" name="appt-status" value="已完成" class="peer hidden"><span class="block text-center py-2 rounded-xl border border-cream-300 bg-white text-xs font-semibold peer-checked:bg-sage-600 peer-checked:text-white peer-checked:border-sage-600">已完成</span></label>
             <label class="cursor-pointer"><input type="radio" name="appt-status" value="已取消" class="peer hidden"><span class="block text-center py-2 rounded-xl border border-cream-300 bg-white text-xs font-semibold peer-checked:bg-blush-600 peer-checked:text-white peer-checked:border-blush-600">已取消</span></label>
           </div>
+          <p class="text-[10px] text-latte-600 mt-1.5">改為「已完成」並儲存時，會自動建立客卡並同步計入帳本</p>
         </div>
 
         <div>
@@ -1360,8 +1315,8 @@
         <!-- Existing Presets List -->
         <div class="space-y-2">
           <div class="flex items-center justify-between px-1">
-            <span class="text-xs font-bold text-cocoa-900">目前方案清單</span>
-            <button type="button" onclick="resetDefaultPresetsConfirm()" class="text-[11px] text-latte-600 underline">恢復預設方案</button>
+            <span class="text-xs font-bold text-cocoa-900">目前方案清單 <span class="text-[10px] font-normal text-latte-600">（按住左側 ≡ 可拖移排序）</span></span>
+            <button type="button" onclick="resetDefaultPresetsConfirm()" class="text-[11px] text-latte-600 underline">恢復預設</button>
           </div>
           <div id="service-presets-list" class="space-y-2"></div>
         </div>
@@ -1520,8 +1475,8 @@
       return fixedCount;
     }
 
-    // ==================== LINE-STYLE SWIPE-LEFT ENGINE ====================
-    const SWIPE_OPEN_WIDTH = 148;
+    // ==================== SWIPE-LEFT DELETE ENGINE ====================
+    const SWIPE_OPEN_WIDTH = 80;
     let swipeSuppressClickUntil = 0;
 
     function closeAllSwipeRows(exceptRow = null) {
@@ -1547,10 +1502,6 @@
       return `
         <div class="swipe-row ${radiusClass}" data-open="false">
           <div class="swipe-actions">
-            <button type="button" onclick="closeAllSwipeRows(); ${editActionJs}" class="swipe-btn swipe-btn-edit" aria-label="編輯">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-              <span>編輯</span>
-            </button>
             <button type="button" onclick="closeAllSwipeRows(); ${deleteActionJs}" class="swipe-btn swipe-btn-delete" aria-label="刪除">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               <span>刪除</span>
@@ -2451,11 +2402,10 @@
       const form = document.getElementById('appointment-form');
       form.reset();
       document.getElementById('appt-id').value = '';
-
-      // Populate customer select
-      const custSel = document.getElementById('appt-customer-select');
-      const existingOpts = customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.lineName ? ` (${escapeHtml(c.lineName)})` : ''}${c.packageRemaining > 0 ? ` · 剩${c.packageRemaining}堂` : ''}</option>`).join('');
-      custSel.innerHTML = `<option value="__new__">＋ 新客預約（直接手打姓名）</option>${existingOpts}`;
+      document.getElementById('appt-selected-cust-id').value = '';
+      document.getElementById('appt-guest-name').value = '';
+      document.getElementById('appt-guest-contact').value = '';
+      hideApptSuggestions();
 
       // Populate service select from customizable servicePresets
       const srvSel = document.getElementById('appt-service');
@@ -2467,9 +2417,11 @@
         document.getElementById('appt-modal-title').textContent = '編輯預約紀錄';
         document.getElementById('appt-id').value = a.id;
         if (a.customerId && customers.some(c => c.id === a.customerId)) {
-          custSel.value = a.customerId;
+          const c = customers.find(x => x.id === a.customerId);
+          document.getElementById('appt-selected-cust-id').value = c.id;
+          document.getElementById('appt-guest-name').value = c.name;
+          document.getElementById('appt-guest-contact').value = a.contact || c.phone || c.lineName || '';
         } else {
-          custSel.value = '__new__';
           document.getElementById('appt-guest-name').value = a.guestName || '';
           document.getElementById('appt-guest-contact').value = a.contact || '';
         }
@@ -2482,75 +2434,254 @@
         document.getElementById('appt-notes').value = a.notes || '';
       } else {
         document.getElementById('appt-modal-title').textContent = '新增預約客人';
-        custSel.value = '__new__';
         document.getElementById('appt-date').value = presetDate || (calendarViewMode === 'day' ? calendarSelectedDate : todayISO());
         document.getElementById('appt-time').value = '14:00';
         setRadioValue('appt-status', '已預約');
       }
 
-      onApptCustomerSelectChange();
+      updateApptCustomerBadge();
       const modal = document.getElementById('appointment-modal');
       modal.classList.remove('hidden'); modal.classList.add('flex');
     }
 
     function closeAppointmentModal() {
+      hideApptSuggestions();
       const modal = document.getElementById('appointment-modal');
       modal.classList.add('hidden'); modal.classList.remove('flex');
     }
 
-    function onApptCustomerSelectChange() {
-      const val = document.getElementById('appt-customer-select').value;
-      const isNew = val === '__new__';
-      document.getElementById('appt-new-guest-wrap').classList.toggle('hidden', !isNew);
-      document.getElementById('appt-guest-name').required = isNew;
-      if (!isNew && !document.getElementById('appt-id').value) {
-        const c = customers.find(x => x.id === val);
-        if (c) {
-          document.getElementById('appt-deposit-paid').checked = !!c.hasDeposit;
+    function hideApptSuggestions() {
+      const box = document.getElementById('appt-customer-suggestions');
+      if (box) box.classList.add('hidden');
+    }
+
+    function updateApptCustomerBadge() {
+      const custId = document.getElementById('appt-selected-cust-id').value;
+      const nameVal = document.getElementById('appt-guest-name').value.trim();
+      const badge = document.getElementById('appt-customer-badge');
+      const clearBtn = document.getElementById('appt-clear-guest-btn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !nameVal);
+
+      if (custId) {
+        const c = customers.find(x => x.id === custId);
+        badge.textContent = c && c.packageRemaining > 0 ? `✓ 舊客 · 剩 ${c.packageRemaining} 堂` : '✓ 已選舊客';
+        badge.className = 'text-[10px] font-bold text-sage-600';
+      } else if (nameVal) {
+        badge.textContent = '✨ 新客預約';
+        badge.className = 'text-[10px] font-bold text-latte-600';
+      } else {
+        badge.textContent = '輸入名字自動搜尋舊客';
+        badge.className = 'text-[10px] font-semibold text-latte-500';
+      }
+    }
+
+    function clearApptCustomerSelection() {
+      document.getElementById('appt-selected-cust-id').value = '';
+      document.getElementById('appt-guest-name').value = '';
+      document.getElementById('appt-guest-contact').value = '';
+      updateApptCustomerBadge();
+      onApptGuestInput();
+      document.getElementById('appt-guest-name').focus();
+    }
+
+    function selectApptCustomer(custId) {
+      const c = customers.find(x => x.id === custId);
+      if (!c) return;
+      document.getElementById('appt-selected-cust-id').value = c.id;
+      document.getElementById('appt-guest-name').value = c.name;
+      document.getElementById('appt-guest-contact').value = c.phone || c.lineName || '';
+      if (!document.getElementById('appt-id').value) {
+        document.getElementById('appt-deposit-paid').checked = !!c.hasDeposit;
+        const usePkgPreset = servicePresets.find(p => Number(p.packageDelta) < 0);
+        if ((c.packageRemaining || 0) > 0 && usePkgPreset) {
+          document.getElementById('appt-service').value = usePkgPreset.id;
         }
       }
+      updateApptCustomerBadge();
+      hideApptSuggestions();
+    }
+
+    function onApptGuestInput() {
+      const inputEl = document.getElementById('appt-guest-name');
+      const box = document.getElementById('appt-customer-suggestions');
+      const q = inputEl.value.trim();
+
+      // If user edits text away from previously selected customer, detach custId
+      const currentId = document.getElementById('appt-selected-cust-id').value;
+      if (currentId) {
+        const c = customers.find(x => x.id === currentId);
+        if (!c || c.name !== q) {
+          document.getElementById('appt-selected-cust-id').value = '';
+        }
+      }
+
+      // Auto-match exact name if typed completely
+      if (q && !document.getElementById('appt-selected-cust-id').value) {
+        const exact = customers.find(c => c.name === q);
+        if (exact) document.getElementById('appt-selected-cust-id').value = exact.id;
+      }
+
+      updateApptCustomerBadge();
+
+      if (!q) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const ql = q.toLowerCase();
+      const matches = customers.filter(c =>
+        c.name.toLowerCase().includes(ql) ||
+        (c.lineName && c.lineName.toLowerCase().includes(ql)) ||
+        (c.phone && c.phone.includes(q))
+      ).slice(0, 8);
+
+      if (matches.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.innerHTML = matches.map(c => {
+        const st = getCustomerStats(c.id);
+        return `
+          <button type="button" onmousedown="event.preventDefault(); selectApptCustomer('${c.id}')" onclick="selectApptCustomer('${c.id}')" class="w-full px-3.5 py-2.5 text-left hover:bg-cream-100 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-cocoa-900 truncate">${escapeHtml(c.name)} ${c.lineName ? `<span class="font-normal text-latte-600">(${escapeHtml(c.lineName)})</span>` : ''}</div>
+              <div class="text-[10px] text-latte-600">${c.phone ? `${escapeHtml(c.phone)} · ` : ''}累計 ${st.visits} 次</div>
+            </div>
+            ${c.packageRemaining > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">剩 ${c.packageRemaining} 堂</span>` : `<span class="text-[10px] text-latte-500 shrink-0">選擇</span>`}
+          </button>
+        `;
+      }).join('');
+      box.classList.remove('hidden');
+    }
+
+    function ensureCustomerForAppointment(apptObj) {
+      let cust = apptObj.customerId ? customers.find(c => c.id === apptObj.customerId) : null;
+      if (!cust && apptObj.guestName) {
+        cust = customers.find(c => c.name === apptObj.guestName);
+      }
+      if (!cust) {
+        cust = {
+          id: `cust_${Date.now()}`,
+          name: apptObj.guestName || '預約新客',
+          lineName: '',
+          phone: apptObj.contact || '',
+          birthday: '',
+          job: '',
+          source: '預約表建檔',
+          address: '',
+          pregnant: '否', pregnantWeeks: '',
+          medical: '否', medicalNote: '',
+          allergy: '無', allergyNote: '',
+          meds: '否', medsNote: '',
+          skinType: '混合性',
+          routine: [],
+          concerns: [],
+          packageRemaining: 0,
+          hasDeposit: !!apptObj.depositPaid,
+          photoConsent: '同意公開上傳行銷',
+          termsAgreed: true,
+          notes: apptObj.notes || '',
+          createdAt: todayISO()
+        };
+        customers.unshift(cust);
+      }
+      apptObj.customerId = cust.id;
+      return cust;
+    }
+
+    function autoPostCompletedAppointment(apptObj) {
+      const cust = ensureCustomerForAppointment(apptObj);
+      const preset = servicePresets.find(p => p.id === apptObj.serviceId);
+      const amount = preset ? (Number(preset.amount) || 0) : 0;
+      const venueCost = preset ? (Number(preset.venueCost) || 0) : 294;
+      let packageDelta = preset ? (Number(preset.packageDelta) || 0) : 0;
+
+      if (packageDelta < 0 && (cust.packageRemaining || 0) < Math.abs(packageDelta)) {
+        packageDelta = 0; // Avoid negative balance
+      }
+      cust.packageRemaining = Math.max(0, (cust.packageRemaining || 0) + packageDelta);
+      if (apptObj.depositPaid) cust.hasDeposit = false;
+
+      let title = apptObj.serviceName || '預約療程';
+      if (preset) {
+        if (packageDelta < 0) title = `${preset.name} (剩餘 ${cust.packageRemaining} 堂)`;
+        else if (amount > 0) title = `${preset.name} ($${amount.toLocaleString()})`;
+      }
+
+      let notes = apptObj.notes || '';
+      if (apptObj.depositPaid && !notes.includes('保留金')) {
+        notes = `【已折抵預付 $300 場地保留金】 ${notes}`.trim();
+      }
+
+      const newSess = {
+        id: `sess_${Date.now()}`,
+        customerId: cust.id,
+        date: apptObj.date || todayISO(),
+        time: apptObj.time || '14:00',
+        type: preset ? preset.id : 'custom',
+        title,
+        amount,
+        venueCost,
+        packageDelta,
+        depositUsed: !!apptObj.depositPaid,
+        notes
+      };
+
+      sessions.unshift(newSess);
+      apptObj.linkedSessionId = newSess.id;
+      return { cust, newSess };
     }
 
     function saveAppointment(e) {
       e.preventDefault();
       const editId = document.getElementById('appt-id').value;
-      const selVal = document.getElementById('appt-customer-select').value;
-      const isNewGuest = selVal === '__new__';
-      const cust = isNewGuest ? null : customers.find(x => x.id === selVal);
+      const existing = editId ? appointments.find(x => x.id === editId) : null;
 
-      const guestName = isNewGuest ? document.getElementById('appt-guest-name').value.trim() : (cust ? cust.name : '');
+      const guestName = document.getElementById('appt-guest-name').value.trim();
       if (!guestName) {
         showToast('請輸入預約客人姓名', 'error');
         return;
       }
 
+      const selectedCustId = document.getElementById('appt-selected-cust-id').value;
+      const cust = selectedCustId ? customers.find(x => x.id === selectedCustId) : customers.find(x => x.name === guestName);
       const serviceId = document.getElementById('appt-service').value;
       const preset = servicePresets.find(p => p.id === serviceId);
       const serviceName = preset ? preset.name : '自訂療程項目';
       const apptDate = document.getElementById('appt-date').value;
+      const newStatus = getRadioValue('appt-status') || '已預約';
 
       const record = {
         id: editId || `appt_${Date.now()}`,
         customerId: cust ? cust.id : '',
         guestName,
-        contact: isNewGuest ? document.getElementById('appt-guest-contact').value.trim() : (cust ? (cust.phone || cust.lineName || '') : ''),
+        contact: document.getElementById('appt-guest-contact').value.trim() || (cust ? (cust.phone || cust.lineName || '') : ''),
         date: apptDate,
         time: document.getElementById('appt-time').value,
         serviceId,
         serviceName,
         depositPaid: document.getElementById('appt-deposit-paid').checked,
         roomBooked: document.getElementById('appt-room-booked').checked,
-        status: getRadioValue('appt-status') || '已預約',
-        notes: document.getElementById('appt-notes').value.trim()
+        status: newStatus,
+        notes: document.getElementById('appt-notes').value.trim(),
+        linkedSessionId: existing ? (existing.linkedSessionId || '') : ''
       };
+
+      // 若將預約狀態設為「已完成」且尚未入帳，自動建立客卡並同步計入帳本！
+      let autoSyncedMsg = '';
+      if (newStatus === '已完成' && !record.linkedSessionId) {
+        autoPostCompletedAppointment(record);
+        autoSyncedMsg = '已完成預約，已自動加入客卡與帳本 ✨';
+      }
 
       if (editId) {
         const idx = appointments.findIndex(x => x.id === editId);
         if (idx !== -1) appointments[idx] = record;
-        showToast('預約紀錄已更新 📅');
+        showToast(autoSyncedMsg || '預約紀錄已更新 📅');
       } else {
         appointments.push(record);
-        showToast(`已新增 ${apptDate.slice(5)} ${guestName} 的預約 📅`);
+        showToast(autoSyncedMsg || `已新增 ${apptDate.slice(5)} ${guestName} 的預約 📅`);
       }
 
       calendarYM = apptDate.slice(0, 7);
@@ -2617,7 +2748,7 @@
       document.getElementById('sess-date').value = a.date || todayISO();
       document.getElementById('sess-time').value = a.time || '14:00';
       if (a.serviceId && servicePresets.some(p => p.id === a.serviceId)) {
-        selectSessionType(a.serviceId, true);
+        setSessionPresets([a.serviceId], true);
       }
       if (a.depositPaid) {
         document.getElementById('sess-deposit-used').checked = true;
@@ -3133,11 +3264,37 @@
       modal.classList.add('hidden'); modal.classList.remove('flex');
     }
 
-    // ==================== DIGITAL RECEIPT ====================
+    // ==================== DIGITAL RECEIPT (WITH PAGINATION) ====================
+    let receiptCustomerId = null;
+    let receiptPage = 1;
+    const RECEIPT_PAGE_SIZE = 4;
+
     function openReceiptModal(customerId) {
-      const c = customers.find(item => item.id === customerId);
+      receiptCustomerId = customerId;
+      receiptPage = 1;
+      renderReceiptModal();
+      const modal = document.getElementById('receipt-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function changeReceiptPage(delta) {
+      const custSessions = sessions.filter(s => s.customerId === receiptCustomerId);
+      const totalPages = Math.max(1, Math.ceil(custSessions.length / RECEIPT_PAGE_SIZE));
+      receiptPage = Math.max(1, Math.min(totalPages, receiptPage + delta));
+      renderReceiptModal();
+    }
+
+    function renderReceiptModal() {
+      const c = customers.find(item => item.id === receiptCustomerId);
       if (!c) return;
-      const custSessions = sessions.filter(s => s.customerId === c.id).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+      const allSessions = sessions
+        .filter(s => s.customerId === c.id)
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''));
+
+      const totalPages = Math.max(1, Math.ceil(allSessions.length / RECEIPT_PAGE_SIZE));
+      if (receiptPage > totalPages) receiptPage = totalPages;
+      const startIdx = (receiptPage - 1) * RECEIPT_PAGE_SIZE;
+      const pageSessions = allSessions.slice(startIdx, startIdx + RECEIPT_PAGE_SIZE);
 
       document.getElementById('receipt-content').innerHTML = `
         <div class="flex justify-between items-center bg-white/75 px-3.5 py-2.5 rounded-2xl border border-cocoa-800/10">
@@ -3152,12 +3309,12 @@
         </div>
         <div class="space-y-1.5">
           <div class="flex justify-between text-[10px] text-latte-700 px-1">
-            <span>近期消費明細</span>
+            <span>消費明細${totalPages > 1 ? `（第 ${receiptPage}/${totalPages} 頁）` : ''}</span>
             <span>發單日：${todayISO()}</span>
           </div>
-          ${custSessions.length === 0 ? `<div class="text-center py-3 bg-white/50 rounded-xl text-latte-700">尚無消費紀錄</div>` : `
+          ${pageSessions.length === 0 ? `<div class="text-center py-3 bg-white/50 rounded-xl text-latte-700">尚無消費紀錄</div>` : `
             <div class="bg-white/75 rounded-2xl p-3 border border-cocoa-800/10 space-y-2">
-              ${custSessions.map(s => `
+              ${pageSessions.map(s => `
                 <div class="flex items-center justify-between border-b last:border-b-0 border-cocoa-800/10 pb-1.5 last:pb-0">
                   <div>
                     <div class="font-semibold text-cocoa-800">${escapeHtml(s.title)}</div>
@@ -3175,8 +3332,17 @@
         </div>
       `;
 
-      const modal = document.getElementById('receipt-modal');
-      modal.classList.remove('hidden'); modal.classList.add('flex');
+      const pagEl = document.getElementById('receipt-pagination');
+      if (totalPages > 1) {
+        pagEl.classList.remove('hidden');
+        pagEl.classList.add('flex');
+        document.getElementById('receipt-page-indicator').textContent = `第 ${receiptPage} / ${totalPages} 頁（共 ${allSessions.length} 筆）`;
+        document.getElementById('receipt-prev-btn').disabled = receiptPage <= 1;
+        document.getElementById('receipt-next-btn').disabled = receiptPage >= totalPages;
+      } else {
+        pagEl.classList.add('hidden');
+        pagEl.classList.remove('flex');
+      }
     }
 
     function closeReceiptModal() {
@@ -3184,7 +3350,9 @@
       modal.classList.add('hidden'); modal.classList.remove('flex');
     }
 
-    // ==================== SERVICE PRESETS MANAGER ====================
+    // ==================== SERVICE PRESETS MANAGER & DRAG REORDER ====================
+    let selectedSessionPresetIds = [];
+
     function formatPresetSubtext(p) {
       if (Number(p.packageDelta) > 0) return `$${Number(p.amount).toLocaleString()}｜自動 +${p.packageDelta}堂`;
       if (Number(p.packageDelta) < 0) return `$${Number(p.amount).toLocaleString()}｜自動 ${p.packageDelta}堂`;
@@ -3195,19 +3363,20 @@
     function renderSessionTypeGrid() {
       const grid = document.getElementById('sess-type-grid');
       if (!grid) return;
-      const cards = servicePresets.map(p => `
-        <button type="button" onclick="selectSessionType('${p.id}')" data-type="${p.id}" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
-          <div class="font-bold truncate">${escapeHtml(p.name)}</div>
-          <div class="text-[10px] opacity-80 truncate">${escapeHtml(formatPresetSubtext(p))}</div>
+      if (servicePresets.length === 0) {
+        grid.innerHTML = `<div class="col-span-2 text-center py-4 text-xs text-latte-500 bg-white rounded-2xl border border-dashed border-cream-300">尚未建立方案，點右上「⚙️ 增刪／編輯方案」新增</div>`;
+        return;
+      }
+      grid.innerHTML = servicePresets.map(p => `
+        <button type="button" onclick="toggleSessionPreset('${p.id}')" data-type="${p.id}" class="sess-type-btn tap-scale relative p-2.5 rounded-2xl border text-left text-xs transition">
+          <div class="flex items-center justify-between gap-1">
+            <div class="font-bold truncate">${escapeHtml(p.name)}</div>
+            <span class="sess-check hidden text-[10px] font-bold text-latte-400 shrink-0">✓</span>
+          </div>
+          <div class="text-[10px] opacity-80 truncate mt-0.5">${escapeHtml(formatPresetSubtext(p))}</div>
         </button>
       `).join('');
-
-      grid.innerHTML = cards + `
-        <button type="button" onclick="selectSessionType('custom')" data-type="custom" class="sess-type-btn tap-scale p-2.5 rounded-2xl border text-left text-xs transition">
-          <div class="font-bold">其他自訂項目</div>
-          <div class="text-[10px] opacity-80">單次手打名稱金額</div>
-        </button>
-      `;
+      applySelectedSessionPresetStyles();
     }
 
     function openServicePresetsModal() {
@@ -3220,10 +3389,9 @@
     function closeServicePresetsModal() {
       const modal = document.getElementById('service-presets-modal');
       modal.classList.add('hidden'); modal.classList.remove('flex');
-      // Refresh the grid in session modal if open
-      const curType = document.getElementById('sess-type').value;
+      selectedSessionPresetIds = selectedSessionPresetIds.filter(id => servicePresets.some(p => p.id === id));
       renderSessionTypeGrid();
-      selectSessionType(servicePresets.some(p => p.id === curType) ? curType : 'custom', false);
+      applySelectedSessionPresetStyles();
     }
 
     function renderServicePresetsList() {
@@ -3233,11 +3401,16 @@
         listEl.innerHTML = `<div class="text-center py-6 text-xs text-latte-500 bg-white rounded-2xl border border-dashed border-cream-300">尚未建立方塊格，請由上方表單新增</div>`;
         return;
       }
-      listEl.innerHTML = servicePresets.map((p, idx) => `
-        <div class="p-3 rounded-2xl bg-white border border-cream-200 flex items-center justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="text-xs font-bold text-cocoa-900 truncate">${escapeHtml(p.name)}</div>
-            <div class="text-[10px] text-latte-600 mt-0.5">${escapeHtml(formatPresetSubtext(p))} · 預設場地 $${Number(p.venueCost) || 0}</div>
+      listEl.innerHTML = servicePresets.map(p => `
+        <div data-preset-id="${p.id}" class="preset-sort-item p-3 rounded-2xl bg-white border border-cream-200 flex items-center justify-between gap-2 transition-shadow select-none">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <div class="preset-drag-handle touch-none cursor-grab active:cursor-grabbing w-7 h-9 rounded-xl bg-cream-100/90 text-latte-600 flex items-center justify-center shrink-0" title="按住拖移排序">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8h16M4 12h16M4 16h16"/></svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold text-cocoa-900 truncate">${escapeHtml(p.name)}</div>
+              <div class="text-[10px] text-latte-600 mt-0.5">${escapeHtml(formatPresetSubtext(p))} · 場地 $${Number(p.venueCost) || 0}</div>
+            </div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" onclick="editServicePreset('${p.id}')" class="tap-scale px-2.5 py-1.5 rounded-xl bg-cream-100 text-cocoa-800 text-[11px] font-semibold">編輯</button>
@@ -3245,6 +3418,90 @@
           </div>
         </div>
       `).join('');
+      bindPresetDragHandlers();
+    }
+
+    function bindPresetDragHandlers() {
+      const listEl = document.getElementById('service-presets-list');
+      if (!listEl) return;
+
+      listEl.querySelectorAll('.preset-drag-handle').forEach(handle => {
+        const startDrag = (startClientY, isTouch) => {
+          const draggingItem = handle.closest('.preset-sort-item');
+          if (!draggingItem) return;
+          draggingItem.classList.add('ring-2', 'ring-latte-500', 'shadow-lg', 'bg-cream-50', 'relative', 'z-10');
+          let moved = false;
+
+          const moveAt = (clientY) => {
+            const siblings = Array.from(listEl.querySelectorAll('.preset-sort-item')).filter(el => el !== draggingItem);
+            for (const sib of siblings) {
+              const rect = sib.getBoundingClientRect();
+              const midY = rect.top + rect.height / 2;
+              if (clientY < midY && draggingItem.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_PRECEDING) {
+                listEl.insertBefore(draggingItem, sib);
+                moved = true;
+                break;
+              } else if (clientY > midY && draggingItem.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_FOLLOWING) {
+                listEl.insertBefore(draggingItem, sib.nextSibling);
+                moved = true;
+                break;
+              }
+            }
+          };
+
+          const onTouchMove = (e) => {
+            if (e.cancelable) e.preventDefault();
+            if (e.touches && e.touches[0]) moveAt(e.touches[0].clientY);
+          };
+          const onMouseMove = (e) => {
+            e.preventDefault();
+            moveAt(e.clientY);
+          };
+
+          const finishDrag = () => {
+            draggingItem.classList.remove('ring-2', 'ring-latte-500', 'shadow-lg', 'bg-cream-50', 'relative', 'z-10');
+            if (isTouch) {
+              document.removeEventListener('touchmove', onTouchMove);
+              document.removeEventListener('touchend', finishDrag);
+              document.removeEventListener('touchcancel', finishDrag);
+            } else {
+              document.removeEventListener('mousemove', onMouseMove);
+              document.removeEventListener('mouseup', finishDrag);
+            }
+
+            if (moved) {
+              const newOrderIds = Array.from(listEl.querySelectorAll('.preset-sort-item')).map(el => el.dataset.presetId);
+              const byId = {};
+              servicePresets.forEach(p => { byId[p.id] = p; });
+              servicePresets = newOrderIds.map(id => byId[id]).filter(Boolean);
+              saveToStorage();
+              renderSessionTypeGrid();
+              showToast('已更新方案排序 ✨');
+            }
+          };
+
+          if (isTouch) {
+            document.addEventListener('touchmove', onTouchMove, { passive: false });
+            document.addEventListener('touchend', finishDrag, { passive: true });
+            document.addEventListener('touchcancel', finishDrag, { passive: true });
+          } else {
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', finishDrag);
+          }
+        };
+
+        handle.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          if (e.cancelable) e.preventDefault();
+          startDrag(e.touches[0].clientY, true);
+        }, { passive: false });
+
+        handle.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          startDrag(e.clientY, false);
+        });
+      });
     }
 
     function resetPresetForm() {
@@ -3330,6 +3587,7 @@
         return;
       }
 
+      selectedSessionPresetIds = [];
       renderSessionTypeGrid();
       const selectEl = document.getElementById('sess-customer');
       selectEl.innerHTML = customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.lineName ? ` (${escapeHtml(c.lineName)})` : ''} - 剩 ${c.packageRemaining || 0} 堂</option>`).join('');
@@ -3344,10 +3602,15 @@
         document.getElementById('sess-date').value = s.date || todayISO();
         document.getElementById('sess-time').value = s.time || '14:00';
         onSessionCustomerChange(false);
-        const hasMatchingPreset = servicePresets.some(p => p.id === s.type);
-        const targetType = hasMatchingPreset ? s.type : 'custom';
-        selectSessionType(targetType, false);
-        document.getElementById('sess-custom-name').value = targetType === 'custom' ? (s.title || '') : '';
+
+        let initialIds = [];
+        if (Array.isArray(s.selectedTypes) && s.selectedTypes.length > 0) {
+          initialIds = s.selectedTypes.filter(id => servicePresets.some(p => p.id === id));
+        } else if (s.type && servicePresets.some(p => p.id === s.type)) {
+          initialIds = [s.type];
+        }
+        setSessionPresets(initialIds, false);
+        document.getElementById('sess-custom-name').value = initialIds.length === 0 ? (s.title || '') : '';
         document.getElementById('sess-amount').value = Number(s.amount) || 0;
         document.getElementById('sess-venue').value = Number(s.venueCost) || 0;
         document.getElementById('sess-deposit-used').checked = !!s.depositUsed;
@@ -3386,11 +3649,11 @@
         const usePkgPreset = servicePresets.find(p => Number(p.packageDelta) < 0);
         const firstPreset = servicePresets[0];
         if ((c.packageRemaining || 0) > 0 && usePkgPreset) {
-          selectSessionType(usePkgPreset.id);
+          setSessionPresets([usePkgPreset.id], true);
         } else if (firstPreset) {
-          selectSessionType(firstPreset.id);
+          setSessionPresets([firstPreset.id], true);
         } else {
-          selectSessionType('custom');
+          setSessionPresets([], true);
         }
       }
     }
@@ -3413,31 +3676,71 @@
       });
     }
 
-    function selectSessionType(type, fillDefaults = true) {
-      document.getElementById('sess-type').value = type;
+    function setSessionPresets(ids, recalcAmounts = true) {
+      selectedSessionPresetIds = (ids || []).filter(id => servicePresets.some(p => p.id === id));
+      applySelectedSessionPresetStyles();
+      if (recalcAmounts) recalcSessionAmountsFromSelection();
+    }
+
+    function toggleSessionPreset(presetId) {
+      const idx = selectedSessionPresetIds.indexOf(presetId);
+      if (idx === -1) {
+        selectedSessionPresetIds.push(presetId);
+      } else {
+        selectedSessionPresetIds.splice(idx, 1);
+      }
+      applySelectedSessionPresetStyles();
+      recalcSessionAmountsFromSelection();
+    }
+
+    function applySelectedSessionPresetStyles() {
       document.querySelectorAll('.sess-type-btn').forEach(btn => {
-        if (btn.dataset.type === type) {
+        const isSelected = selectedSessionPresetIds.includes(btn.dataset.type);
+        const checkEl = btn.querySelector('.sess-check');
+        if (isSelected) {
           btn.classList.add('bg-cocoa-800', 'text-cream-50', 'border-cocoa-800');
           btn.classList.remove('bg-white', 'text-cocoa-900', 'border-cream-300');
+          if (checkEl) checkEl.classList.remove('hidden');
         } else {
           btn.classList.remove('bg-cocoa-800', 'text-cream-50', 'border-cocoa-800');
           btn.classList.add('bg-white', 'text-cocoa-900', 'border-cream-300');
+          if (checkEl) checkEl.classList.add('hidden');
         }
       });
 
+      const selectedPresets = selectedSessionPresetIds
+        .map(id => servicePresets.find(p => p.id === id))
+        .filter(Boolean);
+
+      const summaryEl = document.getElementById('sess-selected-summary');
+      if (summaryEl) {
+        if (selectedPresets.length >= 2) {
+          summaryEl.textContent = `已複選 ${selectedPresets.length} 項：${selectedPresets.map(p => p.name).join('＋')}`;
+          summaryEl.classList.remove('hidden');
+        } else {
+          summaryEl.classList.add('hidden');
+        }
+      }
+
+      // 只有未選任何方塊格時才顯示手打項目名稱欄（相容舊歷史紀錄編輯）
       const customWrap = document.getElementById('sess-custom-name-wrap');
+      if (customWrap) {
+        customWrap.classList.toggle('hidden', selectedPresets.length > 0);
+      }
+    }
+
+    function recalcSessionAmountsFromSelection() {
+      const selectedPresets = selectedSessionPresetIds
+        .map(id => servicePresets.find(p => p.id === id))
+        .filter(Boolean);
       const amountInput = document.getElementById('sess-amount');
       const venueInput = document.getElementById('sess-venue');
-      customWrap.classList.toggle('hidden', type !== 'custom');
 
-      if (!fillDefaults) return;
-      const preset = servicePresets.find(p => p.id === type);
-      if (preset) {
-        amountInput.value = Number(preset.amount) || 0;
-        venueInput.value = Number(preset.venueCost) || 0;
-      } else {
-        amountInput.value = 0;
-        venueInput.value = 294;
+      if (selectedPresets.length > 0) {
+        const sumAmount = selectedPresets.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+        const maxVenue = Math.max(...selectedPresets.map(p => Number(p.venueCost) || 0));
+        amountInput.value = sumAmount;
+        venueInput.value = maxVenue;
       }
       highlightVenueChip();
     }
@@ -3460,7 +3763,6 @@
       const c = customers.find(x => x.id === customerId);
       if (!c) return;
 
-      const type = document.getElementById('sess-type').value;
       const amount = parseInt(document.getElementById('sess-amount').value, 10) || 0;
       const venueCost = parseInt(document.getElementById('sess-venue').value, 10) || 0;
       const depositUsed = document.getElementById('sess-deposit-used').checked;
@@ -3471,32 +3773,36 @@
         if (oldCust) oldCust.packageRemaining = Math.max(0, (oldCust.packageRemaining || 0) - existing.packageDelta);
       }
 
-      let title = '';
-      let packageDelta = 0;
-      const preset = servicePresets.find(p => p.id === type);
+      const selectedPresets = selectedSessionPresetIds
+        .map(id => servicePresets.find(p => p.id === id))
+        .filter(Boolean);
 
-      if (preset) {
-        packageDelta = Number(preset.packageDelta) || 0;
-        if (packageDelta < 0) {
-          if ((c.packageRemaining || 0) < Math.abs(packageDelta)) {
-            if (existing && existing.packageDelta) {
-              const oldCust = customers.find(x => x.id === existing.customerId);
-              if (oldCust) oldCust.packageRemaining = Math.max(0, (oldCust.packageRemaining || 0) + existing.packageDelta);
-            }
-            showToast(`「${c.name}」目前包堂餘額不足，無法扣課！`, 'error');
-            return;
-          }
-          title = `${preset.name} (剩餘 ${c.packageRemaining + packageDelta} 堂)`;
-        } else if (preset.id === 'no_show_fee') {
-          title = preset.name;
-          if (!notes.includes('場地') && !notes.includes('取消')) notes = `【當日臨時取消／未到】 ${notes}`.trim();
-        } else {
-          title = amount > 0 ? `${preset.name} ($${amount.toLocaleString()})` : preset.name;
+      let packageDelta = selectedPresets.reduce((sum, p) => sum + (Number(p.packageDelta) || 0), 0);
+      if (packageDelta < 0 && (c.packageRemaining || 0) < Math.abs(packageDelta)) {
+        if (existing && existing.packageDelta) {
+          const oldCust = customers.find(x => x.id === existing.customerId);
+          if (oldCust) oldCust.packageRemaining = Math.max(0, (oldCust.packageRemaining || 0) + existing.packageDelta);
         }
-      } else {
-        title = document.getElementById('sess-custom-name').value.trim() || '自訂療程項目';
+        showToast(`「${c.name}」目前包堂餘額不足，無法扣課！`, 'error');
+        return;
       }
 
+      let title = '';
+      if (selectedPresets.length > 0) {
+        const combinedNames = selectedPresets.map(p => p.name).join('＋');
+        if (selectedPresets.some(p => p.id === 'no_show_fee') && selectedPresets.length === 1) {
+          title = combinedNames;
+          if (!notes.includes('場地') && !notes.includes('取消')) notes = `【當日臨時取消／未到】 ${notes}`.trim();
+        } else if (packageDelta < 0 && amount === 0) {
+          title = `${combinedNames} (剩餘 ${c.packageRemaining + packageDelta} 堂)`;
+        } else {
+          title = amount > 0 ? `${combinedNames} ($${amount.toLocaleString()})` : combinedNames;
+        }
+      } else {
+        title = document.getElementById('sess-custom-name').value.trim() || (existing ? existing.title : '療程項目');
+      }
+
+      const primaryType = selectedPresets[0] ? selectedPresets[0].id : 'custom';
       c.packageRemaining = Math.max(0, (c.packageRemaining || 0) + packageDelta);
       if (depositUsed) c.hasDeposit = false;
 
@@ -3505,7 +3811,8 @@
         customerId,
         date: document.getElementById('sess-date').value,
         time: document.getElementById('sess-time').value,
-        type,
+        type: primaryType,
+        selectedTypes: selectedPresets.map(p => p.id),
         title,
         amount,
         venueCost,
@@ -3522,7 +3829,10 @@
         sessions.unshift(record);
         if (pendingCheckoutApptId) {
           const ap = appointments.find(x => x.id === pendingCheckoutApptId);
-          if (ap) ap.status = '已完成';
+          if (ap) {
+            ap.status = '已完成';
+            ap.linkedSessionId = record.id;
+          }
           pendingCheckoutApptId = null;
           showToast('已結帳入帳並標記預約完成 ✅');
         } else {
@@ -3797,7 +4107,6 @@
               ${s.notes ? `<p class="text-[11px] text-latte-700 bg-white p-2.5 rounded-xl border border-cream-200 leading-relaxed">${escapeHtml(s.notes)}</p>` : ''}
               <div class="flex items-center justify-between pt-0.5 text-[11px]">
                 <span class="text-latte-600">單筆淨利：<strong class="${net >= 0 ? 'text-sage-600' : 'text-blush-600'}">NT$ ${net.toLocaleString()}</strong></span>
-                <span class="text-[10px] text-latte-400">‹ 左滑操作</span>
               </div>
             </div>
           `, `openSessionModal(null, '${s.id}')`, `deleteSessionConfirm('${s.id}')`, 'rounded-3xl');
@@ -3842,7 +4151,6 @@
               </div>
               <div class="text-right shrink-0">
                 <div class="text-sm font-bold text-blush-600">-$${Number(e.amount).toLocaleString()}</div>
-                <div class="text-[10px] text-latte-400 mt-0.5">‹ 左滑</div>
               </div>
             </div>
             ${e.notes ? `<p class="text-[11px] text-latte-700 bg-white p-2.5 rounded-xl border border-cream-200 leading-relaxed">${escapeHtml(e.notes)}</p>` : ''}
@@ -3861,8 +4169,7 @@
         `;
 
         listEl.innerHTML = `
-          <div class="flex items-center justify-between px-1">
-            <span class="text-[11px] text-latte-600">點擊或左滑可編輯／刪除</span>
+          <div class="flex items-center justify-end px-1">
             <button onclick="openConsumableModal()" class="tap-scale px-3 py-1.5 rounded-xl bg-cocoa-800 text-cream-50 text-[11px] font-semibold">+ 新增耗材</button>
           </div>
           ${consumables.map(item => {
