@@ -327,6 +327,51 @@
           </button>
         </div>
 
+        <!-- Monthly Booking Calendar (月曆預約表) -->
+        <div class="bg-cream-50 rounded-3xl p-4 border border-cream-300/80 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm">📅</span>
+              <h3 class="text-sm font-bold text-cocoa-900">月曆預約表</h3>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-0.5 bg-cream-100 rounded-xl px-1 py-0.5 border border-cream-300/70">
+                <button type="button" onclick="shiftCalendarMonth(-1)" aria-label="上個月" class="tap-scale w-6 h-6 rounded-lg hover:bg-cream-200 flex items-center justify-center text-cocoa-800">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <button type="button" onclick="resetCalendarToToday()" id="cal-month-label" class="px-1.5 text-[11px] font-bold text-cocoa-900">2026年12月</button>
+                <button type="button" onclick="shiftCalendarMonth(1)" aria-label="下個月" class="tap-scale w-6 h-6 rounded-lg hover:bg-cream-200 flex items-center justify-center text-cocoa-800">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+              <button type="button" onclick="openAppointmentModal()" class="tap-scale px-2.5 py-1.5 rounded-xl bg-cocoa-800 text-cream-50 text-[11px] font-bold shrink-0">+ 預約</button>
+            </div>
+          </div>
+
+          <!-- Weekday Headers -->
+          <div class="grid grid-cols-7 text-center text-[10px] font-semibold text-latte-600 pb-0.5">
+            <span class="text-blush-600">日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="text-sage-600">六</span>
+          </div>
+
+          <!-- Calendar Days Grid -->
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center"></div>
+
+          <!-- Legend & Mode Toggle -->
+          <div class="flex items-center justify-between pt-2 border-t border-cream-200 gap-2">
+            <div class="flex items-center gap-1 bg-cream-200/75 p-0.5 rounded-xl">
+              <button type="button" id="cal-mode-upcoming" onclick="setCalendarViewMode('upcoming')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition">即將到來</button>
+              <button type="button" id="cal-mode-day" onclick="setCalendarViewMode('day')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition">當日預約</button>
+            </div>
+            <div class="flex items-center gap-2 text-[9px] text-latte-600">
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>已預約</span>
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-sage-600 inline-block"></span>已完成</span>
+            </div>
+          </div>
+
+          <!-- Appointment List -->
+          <div id="calendar-appointments-list" class="space-y-2"></div>
+        </div>
+
         <!-- Birthday Reminder (當月壽星) -->
         <div class="bg-cream-50 rounded-3xl p-4 border border-cream-300/80 shadow-sm">
           <div class="flex items-center justify-between mb-3">
@@ -391,15 +436,6 @@
             </button>
           </div>
           <p class="text-[10px] text-latte-500 text-center mt-1.5">← 點左右箭頭或左右滑動切換月份／點擊長條查看當月 →</p>
-        </div>
-
-        <!-- Recent Activity -->
-        <div class="bg-cream-50 rounded-3xl p-4 border border-cream-300/80 shadow-sm">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-bold text-cocoa-900">最近帳務動態</h3>
-            <button onclick="switchTab('ledger')" class="text-xs font-semibold text-latte-600">查看帳本 →</button>
-          </div>
-          <div id="recent-activity-list" class="space-y-2.5"></div>
         </div>
       </section>
 
@@ -647,6 +683,14 @@
         <button onclick="closeQuickActionSheet()" class="w-8 h-8 rounded-full bg-cream-200/80 text-cocoa-800 text-xs flex items-center justify-center">✕</button>
       </div>
       <div class="grid grid-cols-1 gap-2.5">
+        <button onclick="closeQuickActionSheet(); openAppointmentModal();" class="tap-scale flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-cream-300 text-left shadow-sm">
+          <div class="w-10 h-10 rounded-2xl bg-latte-400/20 text-latte-700 flex items-center justify-center text-lg shrink-0">📅</div>
+          <div class="flex-1">
+            <div class="text-sm font-bold text-cocoa-900">新增預約客人</div>
+            <div class="text-[11px] text-latte-600">排入月曆預約表、標記保留金與包廂預訂</div>
+          </div>
+          <span class="text-latte-500">›</span>
+        </button>
         <button onclick="closeQuickActionSheet(); openSessionModal();" class="tap-scale flex items-center gap-3.5 p-3.5 rounded-2xl bg-white border border-cream-300 text-left shadow-sm">
           <div class="w-10 h-10 rounded-2xl bg-sage-100 text-sage-600 flex items-center justify-center text-lg shrink-0">✨</div>
           <div class="flex-1">
@@ -1185,6 +1229,86 @@
     </div>
   </div>
 
+  <!-- ==================== SHEET: ADD / EDIT APPOINTMENT ==================== -->
+  <div id="appointment-modal" onclick="if(event.target===this) closeAppointmentModal()" class="sheet-backdrop fixed inset-0 bg-cocoa-900/50 backdrop-blur-[2px] z-50 hidden items-end justify-center">
+    <div class="sheet-panel bg-cream-50 w-full max-w-[480px] max-h-[92dvh] rounded-t-[28px] flex flex-col shadow-2xl border-t border-cream-300">
+      <div class="pt-3 pb-3 px-5 border-b border-cream-200 shrink-0">
+        <div class="w-10 h-1 bg-cream-300 rounded-full mx-auto mb-3"></div>
+        <div class="flex items-center justify-between">
+          <h3 id="appt-modal-title" class="text-base font-bold text-cocoa-900">新增預約客人</h3>
+          <button onclick="closeAppointmentModal()" class="w-8 h-8 rounded-full bg-cream-200/80 text-cocoa-800 text-xs flex items-center justify-center">✕</button>
+        </div>
+      </div>
+
+      <form id="appointment-form" onsubmit="saveAppointment(event)" class="p-5 overflow-y-auto space-y-4 text-sm">
+        <input type="hidden" id="appt-id">
+
+        <!-- Customer Picker (Existing or Quick New Guest) -->
+        <div>
+          <label class="block text-xs font-semibold text-cocoa-800 mb-1">預約顧客 <span class="text-blush-600">*</span></label>
+          <select id="appt-customer-select" onchange="onApptCustomerSelectChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400"></select>
+        </div>
+
+        <div id="appt-new-guest-wrap" class="grid grid-cols-2 gap-2.5 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-cocoa-800 mb-1">新客姓名／暱稱 <span class="text-blush-600">*</span></label>
+            <input type="text" id="appt-guest-name" placeholder="例：陳小姐 / IG暱稱" class="w-full px-3 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-cocoa-800 mb-1">聯絡電話／LINE</label>
+            <input type="text" id="appt-guest-contact" placeholder="選填" class="w-full px-3 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-cocoa-800 mb-1">預約日期 <span class="text-blush-600">*</span></label>
+            <input type="date" id="appt-date" required class="w-full px-3 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-cocoa-800 mb-1">預約時段 <span class="text-blush-600">*</span></label>
+            <input type="time" id="appt-time" required value="14:00" class="w-full px-3 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-cocoa-800 mb-1">預計療程項目</label>
+          <select id="appt-service" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="flex items-center gap-2 p-3 rounded-2xl bg-white border border-cream-200 cursor-pointer">
+            <input type="checkbox" id="appt-deposit-paid" class="w-4 h-4 accent-latte-600">
+            <span class="text-xs font-semibold text-cocoa-900">已收 $300 保留金</span>
+          </label>
+          <label class="flex items-center gap-2 p-3 rounded-2xl bg-white border border-cream-200 cursor-pointer">
+            <input type="checkbox" id="appt-room-booked" class="w-4 h-4 accent-latte-600">
+            <span class="text-xs font-semibold text-cocoa-900">已預訂包廂</span>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-cocoa-800 mb-1.5">預約狀態</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer"><input type="radio" name="appt-status" value="已預約" checked class="peer hidden"><span class="block text-center py-2 rounded-xl border border-cream-300 bg-white text-xs font-semibold peer-checked:bg-cocoa-800 peer-checked:text-cream-50 peer-checked:border-cocoa-800">已預約</span></label>
+            <label class="cursor-pointer"><input type="radio" name="appt-status" value="已完成" class="peer hidden"><span class="block text-center py-2 rounded-xl border border-cream-300 bg-white text-xs font-semibold peer-checked:bg-sage-600 peer-checked:text-white peer-checked:border-sage-600">已完成</span></label>
+            <label class="cursor-pointer"><input type="radio" name="appt-status" value="已取消" class="peer hidden"><span class="block text-center py-2 rounded-xl border border-cream-300 bg-white text-xs font-semibold peer-checked:bg-blush-600 peer-checked:text-white peer-checked:border-blush-600">已取消</span></label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-cocoa-800 mb-1">預約備註（膚況需求／時間提醒）</label>
+          <textarea id="appt-notes" rows="2" placeholder="例：想加強下巴閉鎖粉刺、預計保留 2 小時..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400"></textarea>
+        </div>
+
+        <div class="sticky bottom-0 bg-cream-50 pt-3 pb-1 safe-sheet-bottom border-t border-cream-200 flex gap-2.5">
+          <button type="button" onclick="closeAppointmentModal()" class="tap-scale flex-1 py-3 rounded-2xl text-xs font-bold bg-cream-200 text-cocoa-800">取消</button>
+          <button type="submit" class="tap-scale flex-[2] py-3 rounded-2xl text-xs font-bold bg-cocoa-800 text-cream-50 shadow-sm">儲存預約</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== SHEET: MANAGE SERVICE PRESETS ==================== -->
   <div id="service-presets-modal" onclick="if(event.target===this) closeServicePresetsModal()" class="sheet-backdrop fixed inset-0 bg-cocoa-900/55 backdrop-blur-[2px] z-[55] hidden items-end justify-center">
     <div class="sheet-panel bg-cream-50 w-full max-w-[480px] max-h-[90dvh] rounded-t-[28px] flex flex-col shadow-2xl border-t border-cream-300">
@@ -1266,6 +1390,7 @@
     const STORAGE_KEY_SALARIES = 'shuri_salaries_v1';
     const STORAGE_KEY_CONSUMABLES = 'shuri_consumables_v1';
     const STORAGE_KEY_PRESETS = 'shuri_service_presets_v1';
+    const STORAGE_KEY_APPOINTMENTS = 'shuri_appointments_v1';
     const STORAGE_KEY_INIT = 'atelier_skin_initialized_v1';
     const STORAGE_KEY_LOGO = 'shuri_custom_logo_v1';
     const STORAGE_KEY_GAS_URL = 'shuri_gas_url_v1';
@@ -1278,6 +1403,7 @@
     let salaries = {};      // { '2026-06': 34150, ... }
     let consumables = [];   // [{ id, name, spec, price, usesPerUnit, notes }]
     let servicePresets = [];
+    let appointments = [];  // [{ id, customerId, guestName, contact, date, time, serviceId, serviceName, depositPaid, roomBooked, status, notes }]
 
     let currentTab = 'dashboard';
     let currentSkinFilter = '全部';
@@ -1289,6 +1415,10 @@
     const nowInit = new Date();
     let dashboardYM = `${nowInit.getFullYear()}-${String(nowInit.getMonth() + 1).padStart(2, '0')}`;
     let trendEndYM = dashboardYM;
+    let calendarYM = dashboardYM;
+    let calendarSelectedDate = `${nowInit.getFullYear()}-${String(nowInit.getMonth() + 1).padStart(2, '0')}-${String(nowInit.getDate()).padStart(2, '0')}`;
+    let calendarViewMode = 'upcoming'; // 'upcoming' | 'day'
+    let pendingCheckoutApptId = null;
     let ledgerYM = dashboardYM;
     let activeDetailCustomerId = null;
 
@@ -1577,12 +1707,15 @@
       const savedSalaries = localStorage.getItem(STORAGE_KEY_SALARIES);
       const savedConsumables = localStorage.getItem(STORAGE_KEY_CONSUMABLES);
       const savedPresets = localStorage.getItem(STORAGE_KEY_PRESETS);
+      const savedAppointments = localStorage.getItem(STORAGE_KEY_APPOINTMENTS);
       const isInitialized = localStorage.getItem(STORAGE_KEY_INIT);
 
       servicePresets = savedPresets ? JSON.parse(savedPresets) : JSON.parse(JSON.stringify(DEFAULT_SERVICE_PRESETS));
       if (!Array.isArray(servicePresets) || servicePresets.length === 0) {
         servicePresets = JSON.parse(JSON.stringify(DEFAULT_SERVICE_PRESETS));
       }
+      appointments = savedAppointments ? JSON.parse(savedAppointments) : [];
+      if (!Array.isArray(appointments)) appointments = [];
 
       if (!isInitialized && !savedCustomers && !savedSessions) {
         seedSampleData();
@@ -1607,6 +1740,7 @@
         localStorage.setItem(STORAGE_KEY_SALARIES, JSON.stringify(salaries));
         localStorage.setItem(STORAGE_KEY_CONSUMABLES, JSON.stringify(consumables));
         localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(servicePresets));
+        localStorage.setItem(STORAGE_KEY_APPOINTMENTS, JSON.stringify(appointments));
         if (triggerCloudSync && getGasUrl() && isAutoSyncEnabled()) {
           scheduleCloudSync();
         }
@@ -1707,7 +1841,8 @@
           expenses,
           salaries,
           consumables,
-          servicePresets
+          servicePresets,
+          appointments
         };
 
         const res = await fetch(url, {
@@ -1780,6 +1915,9 @@
               : JSON.parse(JSON.stringify(DEFAULT_CONSUMABLES));
             if (Array.isArray(json.servicePresets) && json.servicePresets.length > 0) {
               servicePresets = json.servicePresets;
+            }
+            if (Array.isArray(json.appointments)) {
+              appointments = json.appointments;
             }
 
             const repaired = repairBrokenSessionTitles();
@@ -2119,6 +2257,9 @@
       document.getElementById('kpi-unit-cost').textContent = `$${Math.round(calcTotalUnitConsumableCost())}`;
       document.getElementById('kpi-margin').textContent = `${margin}%`;
 
+      // Monthly Booking Calendar (月曆預約表)
+      renderBookingCalendar();
+
       // Birthday Reminder Card (for selected dashboard month)
       renderBirthdayCard(dashboardYM);
 
@@ -2147,46 +2288,344 @@
       }
 
       renderTrendChart(trendEndYM);
+    }
 
-      const combined = [
-        ...sessions.map(s => ({
-          kind: 'session',
-          date: s.date,
-          time: s.time || '00:00',
-          title: (() => {
-            const c = customers.find(x => x.id === s.customerId);
-            return `${c ? c.name : '顧客'} · ${s.title}`;
-          })(),
-          sub: `場地 -$${s.venueCost}`,
-          amount: Number(s.amount) || 0
-        })),
-        ...expenses.map(e => ({
-          kind: 'expense',
-          date: e.date,
-          time: '00:00',
-          title: `${EXPENSE_EMOJI[e.category] || '🧾'} ${e.title}`,
-          sub: `${e.category}${e.spec ? ` · ${e.spec}` : ''}`,
-          amount: -(Number(e.amount) || 0)
-        }))
-      ].sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time)).slice(0, 6);
+    // ==================== BOOKING CALENDAR & APPOINTMENTS ====================
+    function shiftCalendarMonth(delta) {
+      calendarYM = shiftYM(calendarYM, delta);
+      renderBookingCalendar();
+    }
 
-      const recentEl = document.getElementById('recent-activity-list');
-      if (combined.length === 0) {
-        recentEl.innerHTML = `<div class="text-center py-6 text-xs text-latte-500 bg-cream-100/70 rounded-2xl">點下方「+」按鈕開始記帳吧！</div>`;
+    function resetCalendarToToday() {
+      const t = todayISO();
+      calendarYM = t.slice(0, 7);
+      calendarSelectedDate = t;
+      calendarViewMode = 'upcoming';
+      renderBookingCalendar();
+    }
+
+    function selectCalendarDate(dateStr) {
+      calendarSelectedDate = dateStr;
+      calendarViewMode = 'day';
+      renderBookingCalendar();
+    }
+
+    function setCalendarViewMode(mode) {
+      calendarViewMode = mode;
+      renderBookingCalendar();
+    }
+
+    function renderBookingCalendar() {
+      const labelEl = document.getElementById('cal-month-label');
+      const gridEl = document.getElementById('calendar-grid');
+      const listEl = document.getElementById('calendar-appointments-list');
+      if (!labelEl || !gridEl || !listEl) return;
+
+      labelEl.textContent = formatYMLabel(calendarYM);
+
+      const [year, month] = calendarYM.split('-').map(Number);
+      const firstDayWeek = new Date(year, month - 1, 1).getDay();
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const todayStr = todayISO();
+
+      // Index appointments by date for this month
+      const apptsByDate = {};
+      appointments.forEach(a => {
+        if (!a.date || a.status === '已取消') return;
+        if (!apptsByDate[a.date]) apptsByDate[a.date] = [];
+        apptsByDate[a.date].push(a);
+      });
+
+      let cellsHtml = '';
+      for (let i = 0; i < firstDayWeek; i++) {
+        cellsHtml += `<div class="h-10"></div>`;
+      }
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayAppts = apptsByDate[dateStr] || [];
+        const isToday = dateStr === todayStr;
+        const isSelected = calendarViewMode === 'day' && dateStr === calendarSelectedDate;
+
+        const dotsHtml = dayAppts.slice(0, 3).map(a => {
+          const color = a.status === '已完成'
+            ? (isSelected ? 'bg-cream-200' : 'bg-sage-600')
+            : (isSelected ? 'bg-latte-400' : 'bg-amber-500');
+          return `<span class="w-1.5 h-1.5 rounded-full ${color}"></span>`;
+        }).join('');
+
+        let btnStyle = 'text-cocoa-800 hover:bg-cream-200/70';
+        if (isSelected) btnStyle = 'bg-cocoa-800 text-cream-50 font-bold shadow-sm';
+        else if (isToday) btnStyle = 'bg-latte-400/20 text-cocoa-900 font-bold ring-1 ring-latte-500';
+        else if (dayAppts.length > 0) btnStyle = 'bg-white text-cocoa-900 font-bold border border-cream-300/70';
+
+        cellsHtml += `
+          <button type="button" onclick="selectCalendarDate('${dateStr}')" class="tap-scale h-10 rounded-xl flex flex-col items-center justify-center gap-0.5 transition ${btnStyle}">
+            <span class="text-xs leading-none">${d}</span>
+            <span class="flex items-center justify-center gap-0.5 h-1.5">${dotsHtml}</span>
+          </button>
+        `;
+      }
+      gridEl.innerHTML = cellsHtml;
+
+      // Update Mode Toggle Styles
+      const btnUp = document.getElementById('cal-mode-upcoming');
+      const btnDay = document.getElementById('cal-mode-day');
+      if (btnUp && btnDay) {
+        btnUp.className = calendarViewMode === 'upcoming'
+          ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white text-cocoa-900 shadow-sm'
+          : 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition text-latte-700';
+        btnDay.className = calendarViewMode === 'day'
+          ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white text-cocoa-900 shadow-sm'
+          : 'px-2.5 py-1 rounded-lg text-[10px] font-bold transition text-latte-700';
+        btnDay.textContent = `當日 (${calendarSelectedDate.slice(5)})`;
+      }
+
+      // Filter list according to mode
+      let shown = [];
+      if (calendarViewMode === 'upcoming') {
+        shown = appointments
+          .filter(a => a.status === '已預約' && a.date >= todayStr)
+          .sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
       } else {
-        recentEl.innerHTML = combined.map(item => `
-          <div onclick="switchTab('ledger'); setLedgerMode('${item.kind === 'session' ? 'sessions' : 'expenses'}');" class="tap-scale p-3 rounded-2xl bg-white border border-cream-200 flex items-center justify-between gap-2.5 cursor-pointer">
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold text-cocoa-900 truncate">${escapeHtml(item.title)}</div>
-              <div class="text-[10px] text-latte-600 mt-0.5">${item.date} · ${escapeHtml(item.sub)}</div>
-            </div>
-            <div class="text-right shrink-0">
-              <span class="text-xs font-bold ${item.kind === 'expense' ? 'text-blush-600' : 'text-sage-600'}">
-                ${item.kind === 'expense' ? `-$${Math.abs(item.amount).toLocaleString()}` : `+$${item.amount.toLocaleString()}`}
-              </span>
-            </div>
+        shown = appointments
+          .filter(a => a.date === calendarSelectedDate)
+          .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      }
+
+      if (shown.length === 0) {
+        const emptyMsg = calendarViewMode === 'upcoming'
+          ? '目前沒有即將到來的預約，點右上角「+ 預約」或下方「+」新增！'
+          : `${calendarSelectedDate} 目前尚無預約`;
+        listEl.innerHTML = `
+          <div class="text-center py-4 px-3 bg-cream-100/70 rounded-2xl space-y-2">
+            <p class="text-[11px] text-latte-600">${emptyMsg}</p>
+            ${calendarViewMode === 'day' ? `<button type="button" onclick="openAppointmentModal(null, '${calendarSelectedDate}')" class="tap-scale px-3 py-1.5 rounded-xl bg-cocoa-800 text-cream-50 text-[11px] font-semibold">+ 新增 ${calendarSelectedDate.slice(5)} 預約</button>` : ''}
           </div>
-        `).join('');
+        `;
+        return;
+      }
+
+      listEl.innerHTML = shown.map(a => {
+        const cust = a.customerId ? customers.find(c => c.id === a.customerId) : null;
+        const displayName = cust ? cust.name : (a.guestName || '未填姓名');
+        const subContact = cust ? (cust.lineName || cust.phone || '') : (a.contact || '');
+        const isDone = a.status === '已完成';
+        const isCanceled = a.status === '已取消';
+        const statusBadge = isDone
+          ? `<span class="px-2 py-0.5 rounded-lg bg-sage-100 text-sage-600 text-[10px] font-bold">已完成</span>`
+          : isCanceled
+            ? `<span class="px-2 py-0.5 rounded-lg bg-cream-200 text-latte-600 text-[10px] font-bold">已取消</span>`
+            : `<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold">已預約</span>`;
+
+        return buildSwipeRow(`
+          <div onclick="safeSwipeTap(event, () => openAppointmentModal('${a.id}'))" class="swipe-content p-3 rounded-2xl bg-white border border-cream-200 space-y-1.5 cursor-pointer ${isCanceled ? 'opacity-60' : ''}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-lg bg-cream-100 text-cocoa-800 text-[10px] font-bold">${a.date.slice(5)} ${a.time || ''}</span>
+                  <span class="font-bold text-xs text-cocoa-900">${escapeHtml(displayName)}</span>
+                  ${subContact ? `<span class="text-[10px] text-latte-600">(${escapeHtml(subContact)})</span>` : ''}
+                </div>
+                <div class="text-[11px] text-latte-700 mt-1">${escapeHtml(a.serviceName || '預約療程')}</div>
+              </div>
+              <div class="shrink-0 flex flex-col items-end gap-1">
+                ${statusBadge}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${a.depositPaid ? 'bg-sage-100 text-sage-600' : 'bg-blush-100/80 text-blush-600'}">${a.depositPaid ? '✓ 已收$300保留金' : '未收保留金'}</span>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold ${a.roomBooked ? 'bg-cream-200 text-cocoa-800' : 'bg-cream-100 text-latte-500'}">${a.roomBooked ? '🏠 包廂已訂' : '未訂包廂'}</span>
+              </div>
+              ${!isDone && !isCanceled ? `<button type="button" onclick="event.stopPropagation(); checkoutAppointment('${a.id}')" class="tap-scale px-2.5 py-1 rounded-xl bg-sage-600 text-white text-[10px] font-bold shadow-sm">✅ 結帳入帳</button>` : ''}
+            </div>
+            ${a.notes ? `<p class="text-[10px] text-latte-600 leading-relaxed pt-0.5">${escapeHtml(a.notes)}</p>` : ''}
+          </div>
+        `, `openAppointmentModal('${a.id}')`, `deleteAppointmentConfirm('${a.id}')`, 'rounded-2xl');
+      }).join('');
+    }
+
+    function openAppointmentModal(editApptId = null, presetDate = null) {
+      const form = document.getElementById('appointment-form');
+      form.reset();
+      document.getElementById('appt-id').value = '';
+
+      // Populate customer select
+      const custSel = document.getElementById('appt-customer-select');
+      const existingOpts = customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)}${c.lineName ? ` (${escapeHtml(c.lineName)})` : ''}${c.packageRemaining > 0 ? ` · 剩${c.packageRemaining}堂` : ''}</option>`).join('');
+      custSel.innerHTML = `<option value="__new__">＋ 新客預約（直接手打姓名）</option>${existingOpts}`;
+
+      // Populate service select from customizable servicePresets
+      const srvSel = document.getElementById('appt-service');
+      srvSel.innerHTML = servicePresets.map(p => `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(formatPresetSubtext(p))})</option>`).join('') + `<option value="custom">其他自訂項目</option>`;
+
+      if (editApptId) {
+        const a = appointments.find(x => x.id === editApptId);
+        if (!a) return;
+        document.getElementById('appt-modal-title').textContent = '編輯預約紀錄';
+        document.getElementById('appt-id').value = a.id;
+        if (a.customerId && customers.some(c => c.id === a.customerId)) {
+          custSel.value = a.customerId;
+        } else {
+          custSel.value = '__new__';
+          document.getElementById('appt-guest-name').value = a.guestName || '';
+          document.getElementById('appt-guest-contact').value = a.contact || '';
+        }
+        document.getElementById('appt-date').value = a.date || todayISO();
+        document.getElementById('appt-time').value = a.time || '14:00';
+        srvSel.value = servicePresets.some(p => p.id === a.serviceId) ? a.serviceId : 'custom';
+        document.getElementById('appt-deposit-paid').checked = !!a.depositPaid;
+        document.getElementById('appt-room-booked').checked = !!a.roomBooked;
+        setRadioValue('appt-status', a.status || '已預約');
+        document.getElementById('appt-notes').value = a.notes || '';
+      } else {
+        document.getElementById('appt-modal-title').textContent = '新增預約客人';
+        custSel.value = '__new__';
+        document.getElementById('appt-date').value = presetDate || (calendarViewMode === 'day' ? calendarSelectedDate : todayISO());
+        document.getElementById('appt-time').value = '14:00';
+        setRadioValue('appt-status', '已預約');
+      }
+
+      onApptCustomerSelectChange();
+      const modal = document.getElementById('appointment-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function closeAppointmentModal() {
+      const modal = document.getElementById('appointment-modal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    function onApptCustomerSelectChange() {
+      const val = document.getElementById('appt-customer-select').value;
+      const isNew = val === '__new__';
+      document.getElementById('appt-new-guest-wrap').classList.toggle('hidden', !isNew);
+      document.getElementById('appt-guest-name').required = isNew;
+      if (!isNew && !document.getElementById('appt-id').value) {
+        const c = customers.find(x => x.id === val);
+        if (c) {
+          document.getElementById('appt-deposit-paid').checked = !!c.hasDeposit;
+        }
+      }
+    }
+
+    function saveAppointment(e) {
+      e.preventDefault();
+      const editId = document.getElementById('appt-id').value;
+      const selVal = document.getElementById('appt-customer-select').value;
+      const isNewGuest = selVal === '__new__';
+      const cust = isNewGuest ? null : customers.find(x => x.id === selVal);
+
+      const guestName = isNewGuest ? document.getElementById('appt-guest-name').value.trim() : (cust ? cust.name : '');
+      if (!guestName) {
+        showToast('請輸入預約客人姓名', 'error');
+        return;
+      }
+
+      const serviceId = document.getElementById('appt-service').value;
+      const preset = servicePresets.find(p => p.id === serviceId);
+      const serviceName = preset ? preset.name : '自訂療程項目';
+      const apptDate = document.getElementById('appt-date').value;
+
+      const record = {
+        id: editId || `appt_${Date.now()}`,
+        customerId: cust ? cust.id : '',
+        guestName,
+        contact: isNewGuest ? document.getElementById('appt-guest-contact').value.trim() : (cust ? (cust.phone || cust.lineName || '') : ''),
+        date: apptDate,
+        time: document.getElementById('appt-time').value,
+        serviceId,
+        serviceName,
+        depositPaid: document.getElementById('appt-deposit-paid').checked,
+        roomBooked: document.getElementById('appt-room-booked').checked,
+        status: getRadioValue('appt-status') || '已預約',
+        notes: document.getElementById('appt-notes').value.trim()
+      };
+
+      if (editId) {
+        const idx = appointments.findIndex(x => x.id === editId);
+        if (idx !== -1) appointments[idx] = record;
+        showToast('預約紀錄已更新 📅');
+      } else {
+        appointments.push(record);
+        showToast(`已新增 ${apptDate.slice(5)} ${guestName} 的預約 📅`);
+      }
+
+      calendarYM = apptDate.slice(0, 7);
+      calendarSelectedDate = apptDate;
+      saveToStorage();
+      closeAppointmentModal();
+      refreshActiveView();
+    }
+
+    function deleteAppointmentConfirm(apptId) {
+      const a = appointments.find(x => x.id === apptId);
+      if (!a) return;
+      const cust = a.customerId ? customers.find(c => c.id === a.customerId) : null;
+      const name = cust ? cust.name : (a.guestName || '預約');
+      showConfirm('刪除預約紀錄', `確定要刪除「${a.date} ${name}」的預約嗎？`, () => {
+        appointments = appointments.filter(x => x.id !== apptId);
+        saveToStorage();
+        refreshActiveView();
+        showToast('已刪除預約紀錄');
+      });
+    }
+
+    function checkoutAppointment(apptId) {
+      const a = appointments.find(x => x.id === apptId);
+      if (!a) return;
+
+      let targetCustId = a.customerId;
+      if (!targetCustId || !customers.some(c => c.id === targetCustId)) {
+        // Auto-create a quick customer card so check-out is seamless!
+        const newCust = {
+          id: `cust_${Date.now()}`,
+          name: a.guestName || '預約新客',
+          lineName: '',
+          phone: a.contact || '',
+          birthday: '',
+          job: '',
+          source: '預約表建檔',
+          address: '',
+          pregnant: '否', pregnantWeeks: '',
+          medical: '否', medicalNote: '',
+          allergy: '無', allergyNote: '',
+          meds: '否', medsNote: '',
+          skinType: '混合性',
+          routine: [],
+          concerns: [],
+          packageRemaining: 0,
+          hasDeposit: !!a.depositPaid,
+          photoConsent: '同意公開上傳行銷',
+          termsAgreed: true,
+          notes: a.notes || '',
+          createdAt: todayISO()
+        };
+        customers.unshift(newCust);
+        targetCustId = newCust.id;
+        a.customerId = newCust.id;
+        saveToStorage(false);
+        showToast(`已自動建立「${newCust.name}」顧客資料卡 ✨`);
+      }
+
+      pendingCheckoutApptId = a.id;
+      openSessionModal(targetCustId);
+
+      // Pre-fill date, time, service, deposit & notes from appointment
+      document.getElementById('sess-date').value = a.date || todayISO();
+      document.getElementById('sess-time').value = a.time || '14:00';
+      if (a.serviceId && servicePresets.some(p => p.id === a.serviceId)) {
+        selectSessionType(a.serviceId, true);
+      }
+      if (a.depositPaid) {
+        document.getElementById('sess-deposit-used').checked = true;
+        onDepositOffsetChange();
+      }
+      if (a.notes) {
+        const curNotes = document.getElementById('sess-notes').value.trim();
+        document.getElementById('sess-notes').value = curNotes ? `${curNotes} ${a.notes}` : a.notes;
       }
     }
 
@@ -2931,6 +3370,7 @@
     }
 
     function closeSessionModal() {
+      pendingCheckoutApptId = null;
       const modal = document.getElementById('session-modal');
       modal.classList.add('hidden'); modal.classList.remove('flex');
     }
@@ -3080,7 +3520,14 @@
         showToast('療程紀錄已更新 ✨');
       } else {
         sessions.unshift(record);
-        showToast('已記錄本次療程收入 ✨');
+        if (pendingCheckoutApptId) {
+          const ap = appointments.find(x => x.id === pendingCheckoutApptId);
+          if (ap) ap.status = '已完成';
+          pendingCheckoutApptId = null;
+          showToast('已結帳入帳並標記預約完成 ✅');
+        } else {
+          showToast('已記錄本次療程收入 ✨');
+        }
       }
 
       saveToStorage();
@@ -3497,7 +3944,7 @@
     }
 
     function exportJSON() {
-      const payload = { exportedAt: new Date().toISOString(), customers, sessions, expenses, salaries, consumables, servicePresets };
+      const payload = { exportedAt: new Date().toISOString(), customers, sessions, expenses, salaries, consumables, servicePresets, appointments };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -3530,6 +3977,9 @@
               if (Array.isArray(parsed.servicePresets) && parsed.servicePresets.length > 0) {
                 servicePresets = parsed.servicePresets;
               }
+              if (Array.isArray(parsed.appointments)) {
+                appointments = parsed.appointments;
+              }
               repairBrokenSessionTitles();
               saveToStorage(true);
               switchTab('dashboard');
@@ -3558,6 +4008,7 @@
         sessions = [];
         expenses = [];
         salaries = {};
+        appointments = [];
         localStorage.setItem(STORAGE_KEY_INIT, 'true');
         saveToStorage();
         switchTab('dashboard');
