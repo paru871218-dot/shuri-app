@@ -390,9 +390,9 @@
             </div>
             <div class="flex items-center gap-2 text-[9px] text-latte-600">
               <span class="flex items-center gap-1"><span
-                  class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span>已預約</span>
+                  class="min-w-[14px] h-3.5 px-1 rounded-full bg-amber-100 text-amber-800 text-[8px] font-bold inline-flex items-center justify-center">1</span>已預約</span>
               <span class="flex items-center gap-1"><span
-                  class="w-1.5 h-1.5 rounded-full bg-sage-600 inline-block"></span>已完成</span>
+                  class="min-w-[14px] h-3.5 px-1 rounded-full bg-sage-100 text-sage-600 text-[8px] font-bold inline-flex items-center justify-center">1</span>已完成</span>
             </div>
           </div>
 
@@ -1994,6 +1994,96 @@
       return anyChanged;
     }
 
+    // ==================== AUTO-SYNC COMPLETED APPOINTMENTS FROM SESSIONS ====================
+    function isVisitSessionForCalendar(s) {
+      if (!s || !s.date) return false;
+      if (s.type === 'no_show_fee') return false;
+      const hasNonBuyPreset = Array.isArray(s.selectedTypes) && s.selectedTypes.some(t => t !== 'buy_pkg');
+      if (s.type === 'buy_pkg' && (Number(s.venueCost) || 0) <= 0 && !hasNonBuyPreset) return false;
+      return true;
+    }
+
+    function syncCompletedAppointmentsFromSessions() {
+      let changed = false;
+      const sessionIdSet = new Set(sessions.map(s => s.id));
+
+      // 清除已被刪除療程對應的自動同步預約紀錄；手動建立的預約則僅解除關聯
+      for (let i = appointments.length - 1; i >= 0; i--) {
+        const a = appointments[i];
+        if (a.linkedSessionId && !sessionIdSet.has(a.linkedSessionId)) {
+          if (String(a.id || '').startsWith('appt_sync_')) {
+            appointments.splice(i, 1);
+          } else {
+            a.linkedSessionId = '';
+          }
+          changed = true;
+        }
+      }
+
+      sessions.forEach(s => {
+        if (!isVisitSessionForCalendar(s)) return;
+        const cust = customers.find(c => c.id === s.customerId);
+        const custName = cust ? cust.name : '顧客';
+        const custContact = cust ? (cust.phone || cust.lineName || '') : '';
+        const cleanTitle = stripPackageBalanceSuffix(s.title || '療程項目');
+        const primaryServiceId = (Array.isArray(s.selectedTypes) && s.selectedTypes[0]) ? s.selectedTypes[0] : (s.type || '');
+
+        // 1. 已有明確 linkedSessionId 的預約紀錄
+        const linked = appointments.find(a => a.linkedSessionId === s.id);
+        if (linked) {
+          if (String(linked.id || '').startsWith('appt_sync_')) {
+            if (linked.date !== s.date) { linked.date = s.date; changed = true; }
+            if ((linked.time || '14:00') !== (s.time || '14:00')) { linked.time = s.time || '14:00'; changed = true; }
+            if (linked.customerId !== (s.customerId || '')) { linked.customerId = s.customerId || ''; changed = true; }
+            if (linked.guestName !== custName) { linked.guestName = custName; changed = true; }
+            if (linked.serviceName !== cleanTitle) { linked.serviceName = cleanTitle; changed = true; }
+            if ((linked.notes || '') !== (s.notes || '')) { linked.notes = s.notes || ''; changed = true; }
+          } else if (linked.status === '已預約') {
+            linked.status = '已完成';
+            changed = true;
+          }
+          return;
+        }
+
+        // 2. 同日同顧客尚未關聯的預約（包含已預約或還原自試算表的已完成）→ 自動連結並同步完成
+        const matched = appointments.find(a => {
+          if (a.linkedSessionId || a.status === '已取消') return false;
+          if (a.date !== s.date) return false;
+          if (s.customerId && a.customerId && a.customerId === s.customerId) return true;
+          if (cust && a.guestName && a.guestName.trim() === cust.name.trim()) return true;
+          return false;
+        });
+
+        if (matched) {
+          matched.linkedSessionId = s.id;
+          if (!matched.customerId && s.customerId) matched.customerId = s.customerId;
+          if (matched.status !== '已完成') matched.status = '已完成';
+          changed = true;
+          return;
+        }
+
+        // 3. 過去或直接記帳的療程紀錄尚無預約表項目 → 自動同步建立一筆「已完成」預約
+        appointments.push({
+          id: `appt_sync_${s.id}`,
+          customerId: s.customerId || '',
+          guestName: custName,
+          contact: custContact,
+          date: s.date,
+          time: s.time || '14:00',
+          serviceId: primaryServiceId,
+          serviceName: cleanTitle,
+          depositPaid: !!s.depositUsed,
+          roomBooked: (Number(s.venueCost) || 0) > 0,
+          status: '已完成',
+          notes: s.notes || '',
+          linkedSessionId: s.id
+        });
+        changed = true;
+      });
+
+      return changed;
+    }
+
     // ==================== SWIPE-LEFT DELETE ENGINE ====================
     const SWIPE_OPEN_WIDTH = 80;
     let swipeSuppressClickUntil = 0;
@@ -2198,7 +2288,8 @@
         consumables = savedConsumables ? JSON.parse(savedConsumables) : JSON.parse(JSON.stringify(DEFAULT_CONSUMABLES));
         const fixedTitles = repairBrokenSessionTitles();
         const fixedPkgs = recalculateAllCustomerPackages();
-        if (fixedTitles > 0 || fixedPkgs) {
+        const syncedAppts = syncCompletedAppointmentsFromSessions();
+        if (fixedTitles > 0 || fixedPkgs || syncedAppts) {
           saveToStorage(true);
         }
       }
@@ -2394,7 +2485,8 @@
 
             const repaired = repairBrokenSessionTitles();
             const pkgRepaired = recalculateAllCustomerPackages();
-            saveToStorage(repaired > 0 || pkgRepaired);
+            const syncedAppts = syncCompletedAppointmentsFromSessions();
+            saveToStorage(repaired > 0 || pkgRepaired || syncedAppts);
             updateSyncStatusBadge('synced', '已從雲端試算表還原 ✓');
             switchTab('dashboard');
             showToast(`已還原 ${customers.length} 位顧客與 ${sessions.length + expenses.length} 筆帳務 ✨`);
@@ -2577,7 +2669,9 @@
       ];
 
       salaries = {};
+      appointments = [];
       consumables = JSON.parse(JSON.stringify(DEFAULT_CONSUMABLES));
+      syncCompletedAppointmentsFromSessions();
       saveToStorage(false);
     }
 
@@ -2777,7 +2871,7 @@
 
       let cellsHtml = '';
       for (let i = 0; i < firstDayWeek; i++) {
-        cellsHtml += `<div class="h-10"></div>`;
+        cellsHtml += `<div class="h-11"></div>`;
       }
 
       for (let d = 1; d <= daysInMonth; d++) {
@@ -2786,22 +2880,25 @@
         const isToday = dateStr === todayStr;
         const isSelected = calendarViewMode === 'day' && dateStr === calendarSelectedDate;
 
-        const dotsHtml = dayAppts.slice(0, 3).map(a => {
-          const color = a.status === '已完成'
-            ? (isSelected ? 'bg-cream-200' : 'bg-sage-600')
-            : (isSelected ? 'bg-latte-400' : 'bg-amber-500');
-          return `<span class="w-1.5 h-1.5 rounded-full ${color}"></span>`;
-        }).join('');
+        const bookedCount = dayAppts.filter(a => a.status === '已預約').length;
+        const totalCount = dayAppts.length;
+        let countBadgeHtml = '<span class="h-4"></span>';
+        if (totalCount > 0) {
+          const badgeColor = bookedCount > 0
+            ? (isSelected ? 'bg-amber-400 text-cocoa-900' : 'bg-amber-100 text-amber-800')
+            : (isSelected ? 'bg-cream-200 text-cocoa-900' : 'bg-sage-100 text-sage-600');
+          countBadgeHtml = `<span class="min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold leading-none flex items-center justify-center ${badgeColor}">${totalCount}</span>`;
+        }
 
         let btnStyle = 'text-cocoa-800 hover:bg-cream-200/70';
         if (isSelected) btnStyle = 'bg-cocoa-800 text-cream-50 font-bold shadow-sm';
         else if (isToday) btnStyle = 'bg-latte-400/20 text-cocoa-900 font-bold ring-1 ring-latte-500';
-        else if (dayAppts.length > 0) btnStyle = 'bg-white text-cocoa-900 font-bold border border-cream-300/70';
+        else if (totalCount > 0) btnStyle = 'bg-white text-cocoa-900 font-bold border border-cream-300/70';
 
         cellsHtml += `
-          <button type="button" onclick="selectCalendarDate('${dateStr}')" class="tap-scale h-10 rounded-xl flex flex-col items-center justify-center gap-0.5 transition ${btnStyle}">
+          <button type="button" onclick="selectCalendarDate('${dateStr}')" class="tap-scale h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 transition ${btnStyle}">
             <span class="text-xs leading-none">${d}</span>
-            <span class="flex items-center justify-center gap-0.5 h-1.5">${dotsHtml}</span>
+            ${countBadgeHtml}
           </button>
         `;
       }
@@ -4375,6 +4472,7 @@
       if (oldCustomerId && oldCustomerId !== customerId) {
         recalculateCustomerPackages(oldCustomerId);
       }
+      syncCompletedAppointmentsFromSessions();
 
       if (c.packageDeficit > 0) {
         showToast(`已記錄扣課（尚缺 ${c.packageDeficit} 堂購買紀錄，之後補記購買會自動修正餘額）`);
@@ -4401,6 +4499,7 @@
         const affectedCustId = s.customerId;
         sessions = sessions.filter(x => x.id !== sessionId);
         if (affectedCustId) recalculateCustomerPackages(affectedCustId);
+        syncCompletedAppointmentsFromSessions();
         saveToStorage();
         refreshActiveView();
         showToast('已刪除並自動重算包堂餘額');
@@ -4831,6 +4930,7 @@
               }
               repairBrokenSessionTitles();
               recalculateAllCustomerPackages();
+              syncCompletedAppointmentsFromSessions();
               saveToStorage(true);
               switchTab('dashboard');
               showToast('資料匯入完成 ✨');
