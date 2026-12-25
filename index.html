@@ -2729,23 +2729,46 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     }
 
-    function shiftDashboardMonth(delta) {
-      dashboardYM = shiftYM(dashboardYM, delta);
-      trendEndYM = dashboardYM;
+    function setDashboardMonth(ym, options = {}) {
+      const { syncTrendWindow = true, resetCalendarToTodayMode = false } = options;
+      dashboardYM = ym;
+      calendarYM = ym;
+      if (syncTrendWindow) {
+        trendEndYM = ym;
+      }
+      const t = todayISO();
+      if (resetCalendarToTodayMode) {
+        calendarSelectedDate = t;
+        calendarViewMode = 'upcoming';
+      } else if (!calendarSelectedDate || !calendarSelectedDate.startsWith(ym)) {
+        if (ym === t.slice(0, 7)) {
+          calendarSelectedDate = t;
+        } else {
+          const monthAppts = appointments
+            .filter(a => a.date && a.date.startsWith(ym) && a.status !== '已取消')
+            .sort((a, b) => a.date.localeCompare(b.date));
+          calendarSelectedDate = monthAppts.length > 0 ? monthAppts[0].date : `${ym}-01`;
+        }
+      }
       renderDashboard();
     }
 
+    function shiftDashboardMonth(delta) {
+      setDashboardMonth(shiftYM(dashboardYM, delta), { syncTrendWindow: true });
+    }
+
     function resetDashboardMonth() {
-      const now = new Date();
-      dashboardYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      trendEndYM = dashboardYM;
-      renderDashboard();
+      setDashboardMonth(todayISO().slice(0, 7), { syncTrendWindow: true, resetCalendarToTodayMode: true });
       showToast('已切回本月總覽');
     }
 
     function shiftTrendWindow(delta) {
       trendEndYM = shiftYM(trendEndYM, delta);
-      renderTrendChart(trendEndYM);
+      setDashboardMonth(trendEndYM, { syncTrendWindow: false });
+    }
+
+    function selectTrendMonth(ym) {
+      setDashboardMonth(ym, { syncTrendWindow: false });
     }
 
     function shiftLedgerMonth(delta) {
@@ -2825,22 +2848,23 @@
 
     // ==================== BOOKING CALENDAR & APPOINTMENTS ====================
     function shiftCalendarMonth(delta) {
-      calendarYM = shiftYM(calendarYM, delta);
-      renderBookingCalendar();
+      setDashboardMonth(shiftYM(calendarYM, delta), { syncTrendWindow: true });
     }
 
     function resetCalendarToToday() {
-      const t = todayISO();
-      calendarYM = t.slice(0, 7);
-      calendarSelectedDate = t;
-      calendarViewMode = 'upcoming';
-      renderBookingCalendar();
+      setDashboardMonth(todayISO().slice(0, 7), { syncTrendWindow: true, resetCalendarToTodayMode: true });
+      showToast('已切回本月總覽');
     }
 
     function selectCalendarDate(dateStr) {
       calendarSelectedDate = dateStr;
       calendarViewMode = 'day';
-      renderBookingCalendar();
+      const targetYM = dateStr.slice(0, 7);
+      if (targetYM && targetYM !== dashboardYM) {
+        setDashboardMonth(targetYM, { syncTrendWindow: true });
+      } else {
+        renderBookingCalendar();
+      }
     }
 
     function setCalendarViewMode(mode) {
@@ -3271,7 +3295,10 @@
         showToast(autoSyncedMsg || `已新增 ${apptDate.slice(5)} ${guestName} 的預約 📅`);
       }
 
-      calendarYM = apptDate.slice(0, 7);
+      const savedYM = apptDate.slice(0, 7);
+      dashboardYM = savedYM;
+      calendarYM = savedYM;
+      trendEndYM = savedYM;
       calendarSelectedDate = apptDate;
       saveToStorage();
       closeAppointmentModal();
@@ -3409,7 +3436,7 @@
         const netPct = Math.round((m.net / maxVal) * 100);
         const isSelected = m.ym === dashboardYM;
         return `
-          <div onclick="dashboardYM='${m.ym}'; renderDashboard();" class="flex flex-col items-center h-full justify-end cursor-pointer rounded-xl px-0.5 pt-1 transition ${isSelected ? 'bg-cream-200/70' : ''}">
+          <div onclick="selectTrendMonth('${m.ym}')" class="flex flex-col items-center h-full justify-end cursor-pointer rounded-xl px-0.5 pt-1 transition ${isSelected ? 'bg-cream-200/70' : ''}">
             <div class="text-[9px] ${isSelected ? 'text-cocoa-900 font-bold' : 'text-latte-600 font-semibold'} mb-1 whitespace-nowrap">${m.rev > 0 ? `$${Math.round(m.rev / 100) / 10}k` : ''}</div>
             <div class="w-full flex items-end justify-center gap-1 h-24">
               <div style="height: ${Math.max(revPct, 5)}%" class="w-2.5 ${isSelected ? 'bg-latte-400' : 'bg-cream-300'} rounded-t-md transition-all duration-300"></div>
