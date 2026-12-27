@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shuri-app-v12';
+const CACHE_NAME = 'shuri-app-v14';
 const ASSETS = [
   './',
   './index.html',

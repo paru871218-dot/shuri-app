@@ -1080,6 +1080,13 @@
             </label>
           </div>
 
+          <div>
+            <label class="block text-xs font-semibold text-cocoa-800 mb-1">🤝 常用共用包堂親友（選填）</label>
+            <select id="cust-shared-owner"
+              class="w-full px-3 py-2.5 rounded-xl bg-white border border-cream-300 text-xs focus:outline-none focus:ring-2 focus:ring-latte-400"></select>
+            <p class="text-[10px] text-latte-600 mt-1">綁定後，此客人預約或結帳時會自動提示並可一鍵扣除對方包堂（對方的憑證也會同步顯示誰使用）。</p>
+          </div>
+
           <div class="p-3 rounded-2xl bg-white border border-cream-200 space-y-1.5 text-xs">
             <span class="font-semibold text-cocoa-800 block">肖像拍攝與行銷授權</span>
             <label class="flex items-center gap-2"><input type="radio" name="cust-photo-consent" value="同意公開上傳行銷"
@@ -1175,6 +1182,12 @@
             class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-latte-400"></select>
           <p id="sess-customer-status"
             class="text-[11px] text-latte-700 mt-1.5 bg-cream-200/60 px-3 py-1.5 rounded-xl hidden"></p>
+          <div id="sess-shared-quick-banner"
+            class="hidden mt-1.5 p-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
+            <span id="sess-shared-quick-text" class="text-[11px] font-semibold text-amber-900 leading-snug"></span>
+            <button type="button" onclick="applySharedPackageQuick()"
+              class="tap-scale shrink-0 px-2.5 py-1 rounded-xl bg-cocoa-800 text-cream-50 text-[10px] font-bold">一鍵共用扣課</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -1202,6 +1215,15 @@
           <div id="sess-type-grid" class="grid grid-cols-2 gap-2"></div>
           <p id="sess-selected-summary"
             class="hidden text-[11px] font-semibold text-cocoa-800 bg-cream-200/70 px-3 py-1.5 rounded-xl mt-2"></p>
+          <div id="sess-pkg-owner-wrap"
+            class="hidden mt-2.5 p-3 rounded-2xl bg-amber-50/90 border border-amber-200/80 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="sess-pkg-owner" class="text-[11px] font-bold text-cocoa-900">🤝 扣堂歸屬（可選共用親友）</label>
+              <span id="sess-pkg-owner-hint" class="text-[10px] font-semibold text-amber-800"></span>
+            </div>
+            <select id="sess-pkg-owner" onchange="updateSessionPkgOwnerHint()"
+              class="w-full px-3 py-2 rounded-xl bg-white border border-cream-300 text-xs font-semibold text-cocoa-900 focus:outline-none focus:ring-2 focus:ring-latte-400"></select>
+          </div>
         </div>
 
         <div id="sess-custom-name-wrap" class="hidden">
@@ -1899,21 +1921,58 @@
         .trim();
     }
 
+    function getSessionCreatedTs(s) {
+      const m = String(s?.id || '').match(/^sess_(\d+)$/);
+      return m ? Number(m[1]) : null;
+    }
+
+    function compareSessionsNewestFirst(a, b) {
+      const dCmp = String(b.date || '').localeCompare(String(a.date || ''));
+      if (dCmp !== 0) return dCmp;
+      if (typeof a._pkgSeq === 'number' && typeof b._pkgSeq === 'number' && a._pkgSeq !== b._pkgSeq) {
+        return b._pkgSeq - a._pkgSeq;
+      }
+      const tCmp = String(b.time || '').localeCompare(String(a.time || ''));
+      if (tCmp !== 0) return tCmp;
+      const tsA = getSessionCreatedTs(a);
+      const tsB = getSessionCreatedTs(b);
+      if (tsA !== null && tsB !== null && tsA !== tsB) return tsB - tsA;
+      return 0;
+    }
+
+    function getEffectivePackageOwnerId(s) {
+      if (s && s.packageOwnerId && customers.some(c => c.id === s.packageOwnerId)) {
+        return s.packageOwnerId;
+      }
+      return s?.customerId || '';
+    }
+
+    function getSharedOwnerDisplayTitle(s) {
+      const userCust = customers.find(x => x.id === s.customerId);
+      const userName = userCust ? userCust.name : '親友';
+      const rem = typeof s._pkgAfterRemaining === 'number' ? s._pkgAfterRemaining : null;
+      const suffix = rem === null ? '' : (rem >= 0 ? ` (剩餘 ${rem} 堂)` : ' (待補購買紀錄)');
+      return `共用扣課（${userName}使用）${suffix}`;
+    }
+
     function recalculateCustomerPackages(customerId) {
       const c = customers.find(x => x.id === customerId);
       if (!c) return false;
 
-      const custSessions = sessions.filter(s => s.customerId === customerId);
+      const custSessions = [];
+      sessions.forEach((s, origIdx) => {
+        if (getEffectivePackageOwnerId(s) === customerId) custSessions.push({ s, origIdx });
+      });
       let changed = false;
 
-      // Analyze all sessions of this customer
-      const annotated = custSessions.map(s => {
+      // Analyze all sessions affecting this owner's package balance (including shared usage by friends/family)
+      const annotated = custSessions.map(({ s, origIdx }) => {
         const info = inferSessionPackageInfo(s);
         if ((Number(s.packageDelta) || 0) !== info.delta) {
           s.packageDelta = info.delta;
           changed = true;
         }
-        return { s, ...info };
+        return { s, origIdx, createdTs: getSessionCreatedTs(s), ...info };
       });
 
       const pkgItems = annotated.filter(item => item.delta !== 0 || item.hasBuy || item.hasUse);
@@ -1923,22 +1982,6 @@
         return changed;
       }
 
-      // 依日期由舊到新排序；同日內「購買(+)」永遠排在「純扣課(-)」之前，確保同日補購買也能正確扣課
-      pkgItems.sort((a, b) => {
-        const dCmp = String(a.s.date || '').localeCompare(String(b.s.date || ''));
-        if (dCmp !== 0) return dCmp;
-        const aPureBuy = a.hasBuy && !a.hasUse;
-        const bPureBuy = b.hasBuy && !b.hasUse;
-        if (aPureBuy && !bPureBuy) return -1;
-        if (!aPureBuy && bPureBuy) return 1;
-        if (a.hasBuy && !b.hasBuy) return -1;
-        if (!a.hasBuy && b.hasBuy) return 1;
-        const tCmp = String(a.s.time || '14:00').localeCompare(String(b.s.time || '14:00'));
-        if (tCmp !== 0) return tCmp;
-        if (a.delta !== b.delta) return b.delta - a.delta;
-        return String(a.s.id || '').localeCompare(String(b.s.id || ''));
-      });
-
       const hasAnyPurchase = pkgItems.some(item => item.hasBuy || item.delta > 0);
       // 若帳本已有購買包堂紀錄，一律從 0 開始依時間軸精算（徹底避免與舊客卡手動數字重複累加！）
       // 若尚未補登購買紀錄、只有扣課紀錄，則沿用原本手動餘額作為起始值
@@ -1947,19 +1990,58 @@
         running = Number(c.manualPackageBase);
       }
 
-      pkgItems.forEach(item => {
-        running += item.delta;
+      // 依日期由舊到新分組；同日依真實時段與建立順序執行：
+      // 1) 若餘額足夠扣課（例如原本剩 1 堂，先上完變 0 堂再續購 3 堂），依原本時間順序先扣到 0 堂！
+      // 2) 只有當該筆扣課會讓餘額變負數、且同一天後面有購買紀錄時，才把同日購買提前入帳（確保同日先買後扣或補購買也不出錯）
+      const dateKeys = [...new Set(pkgItems.map(item => String(item.s.date || '')))].sort();
+      const ordered = [];
+
+      dateKeys.forEach(dateKey => {
+        const queue = pkgItems
+          .filter(item => String(item.s.date || '') === dateKey)
+          .sort((a, b) => {
+            const tCmp = String(a.s.time || '14:00').localeCompare(String(b.s.time || '14:00'));
+            if (tCmp !== 0) return tCmp;
+            if (a.createdTs !== null && b.createdTs !== null && a.createdTs !== b.createdTs) {
+              return a.createdTs - b.createdTs;
+            }
+            return b.origIdx - a.origIdx;
+          });
+
+        while (queue.length > 0) {
+          const next = queue[0];
+          if (next.delta < 0 && running + next.delta < 0) {
+            const buyIdx = queue.findIndex((x, i) => i > 0 && (x.delta > 0 || x.hasBuy));
+            if (buyIdx !== -1) {
+              const [buyItem] = queue.splice(buyIdx, 1);
+              running += buyItem.delta;
+              ordered.push({ item: buyItem, afterRunning: running });
+              continue;
+            }
+          }
+          queue.shift();
+          running += next.delta;
+          ordered.push({ item: next, afterRunning: running });
+        }
+      });
+
+      ordered.forEach(({ item, afterRunning }, seqIdx) => {
+        item.s._pkgSeq = seqIdx;
+        item.s._pkgAfterRemaining = afterRunning;
         const baseTitle = stripPackageBalanceSuffix(item.s.title);
         let nextTitle = baseTitle;
 
-        if (item.hasUse && !item.hasBuy) {
-          nextTitle = running >= 0
-            ? `${baseTitle} (剩餘 ${running} 堂)`
-            : `${baseTitle} (待補購買紀錄)`;
-        } else if (item.hasBuy && item.hasUse) {
-          nextTitle = running >= 0
-            ? `${baseTitle} · 剩餘 ${running} 堂`
-            : `${baseTitle} (待補購買紀錄)`;
+        // 本人使用時在標題帶出剩餘堂數；若是親友共用扣課，保留親友原始項目名稱（由包堂持有人的憑證自動顯示「共用扣課（XXX使用）(剩餘X堂)」）
+        if (item.s.customerId === customerId) {
+          if (item.hasUse && !item.hasBuy) {
+            nextTitle = afterRunning >= 0
+              ? `${baseTitle} (剩餘 ${afterRunning} 堂)`
+              : `${baseTitle} (待補購買紀錄)`;
+          } else if (item.hasBuy && item.hasUse) {
+            nextTitle = afterRunning >= 0
+              ? `${baseTitle} · 剩餘 ${afterRunning} 堂`
+              : `${baseTitle} (待補購買紀錄)`;
+          }
         }
 
         if (item.s.title !== nextTitle) {
@@ -3073,8 +3155,17 @@
 
       if (custId) {
         const c = customers.find(x => x.id === custId);
-        badge.textContent = c && c.packageRemaining > 0 ? `✓ 舊客 · 剩 ${c.packageRemaining} 堂` : '✓ 已選舊客';
-        badge.className = 'text-[10px] font-bold text-sage-600';
+        const sharedOwner = c && c.sharedPackageOwnerId ? customers.find(x => x.id === c.sharedPackageOwnerId) : null;
+        if (c && c.packageRemaining > 0) {
+          badge.textContent = `✓ 舊客 · 剩 ${c.packageRemaining} 堂`;
+          badge.className = 'text-[10px] font-bold text-sage-600';
+        } else if (sharedOwner) {
+          badge.textContent = `🤝 可共用 ${sharedOwner.name}（剩 ${sharedOwner.packageRemaining || 0} 堂）`;
+          badge.className = 'text-[10px] font-bold text-amber-800';
+        } else {
+          badge.textContent = '✓ 已選舊客';
+          badge.className = 'text-[10px] font-bold text-sage-600';
+        }
       } else if (nameVal) {
         badge.textContent = '✨ 新客預約';
         badge.className = 'text-[10px] font-bold text-latte-600';
@@ -3102,8 +3193,12 @@
       if (!document.getElementById('appt-id').value) {
         document.getElementById('appt-deposit-paid').checked = !!c.hasDeposit;
         const usePkgPreset = servicePresets.find(p => Number(p.packageDelta) < 0);
+        const sharedPreset = servicePresets.find(p => Number(p.packageDelta) < 0 && p.name.includes('共用')) || usePkgPreset;
+        const sharedOwner = c.sharedPackageOwnerId ? customers.find(x => x.id === c.sharedPackageOwnerId) : null;
         if ((c.packageRemaining || 0) > 0 && usePkgPreset) {
           document.getElementById('appt-service').value = usePkgPreset.id;
+        } else if (sharedOwner && (sharedOwner.packageRemaining || 0) > 0 && sharedPreset) {
+          document.getElementById('appt-service').value = sharedPreset.id;
         }
       }
       updateApptCustomerBadge();
@@ -3206,10 +3301,17 @@
       const venueCost = preset ? (Number(preset.venueCost) || 0) : 294;
       const packageDelta = preset ? (Number(preset.packageDelta) || 0) : 0;
 
+      // 若此客人有綁定共用包堂親友、自己目前 0 堂且此預約為扣課 → 自動從共用親友扣堂！
+      const sharedOwner = (packageDelta < 0 && (Number(cust.packageRemaining) || 0) <= 0 && cust.sharedPackageOwnerId)
+        ? customers.find(x => x.id === cust.sharedPackageOwnerId)
+        : null;
+      const packageOwnerId = sharedOwner ? sharedOwner.id : '';
+      const targetOwner = sharedOwner || cust;
+
       // 若之前尚無購買紀錄但客卡手動有餘額，保留作為起始餘額
-      const hasAnyPkgSess = sessions.some(s => s.customerId === cust.id && (Number(s.packageDelta) || 0) !== 0);
-      if (!hasAnyPkgSess && (Number(cust.packageRemaining) || 0) > 0 && packageDelta < 0) {
-        cust.manualPackageBase = Number(cust.packageRemaining);
+      const hasAnyPkgSess = sessions.some(s => getEffectivePackageOwnerId(s) === targetOwner.id && (Number(s.packageDelta) || 0) !== 0);
+      if (!hasAnyPkgSess && (Number(targetOwner.packageRemaining) || 0) > 0 && packageDelta < 0) {
+        targetOwner.manualPackageBase = Number(targetOwner.packageRemaining);
       }
       if (apptObj.depositPaid) cust.hasDeposit = false;
 
@@ -3226,6 +3328,7 @@
       const newSess = {
         id: `sess_${Date.now()}`,
         customerId: cust.id,
+        packageOwnerId,
         date: apptObj.date || todayISO(),
         time: apptObj.time || '14:00',
         type: preset ? preset.id : 'custom',
@@ -3240,6 +3343,7 @@
 
       sessions.unshift(newSess);
       recalculateCustomerPackages(cust.id);
+      if (packageOwnerId) recalculateCustomerPackages(packageOwnerId);
       apptObj.linkedSessionId = newSess.id;
       return { cust, newSess };
     }
@@ -3655,6 +3759,7 @@
         const stats = getCustomerStats(c.id);
         const bInfo = parseBirthdayInfo(c.birthday);
         const isBdayMonth = bInfo && bInfo.month === currentCalMonth;
+        const sharedOwner = c.sharedPackageOwnerId ? customers.find(x => x.id === c.sharedPackageOwnerId) : null;
         const warnings = [];
         if (c.pregnant === '是') warnings.push(`懷孕${c.pregnantWeeks ? `(${c.pregnantWeeks})` : ''}`);
         if (c.allergy === '有') warnings.push('過敏史');
@@ -3675,6 +3780,7 @@
                     ${c.skinType ? `<span class="px-2 py-0.5 rounded-lg bg-cream-200/80 text-latte-700 text-[10px] font-semibold">${escapeHtml(c.skinType)}肌</span>` : ''}
                     ${stats.visits >= 2 ? `<span class="px-2 py-0.5 rounded-lg bg-amber-100/90 text-amber-800 text-[10px] font-bold">回訪 ${stats.visits} 次</span>` : ''}
                     ${c.hasDeposit ? `<span class="px-2 py-0.5 rounded-lg bg-sage-100 text-sage-600 text-[10px] font-bold">已付$300</span>` : ''}
+                    ${sharedOwner ? `<span class="px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">🤝 共用 ${escapeHtml(sharedOwner.name)}</span>` : ''}
                   </div>
                   <p class="text-[11px] text-latte-600 truncate mt-0.5">${c.lineName ? `${escapeHtml(c.lineName)} · ` : ''}${c.phone ? escapeHtml(c.phone) : `累計消費 $${stats.totalSpent.toLocaleString()}`}</p>
                 </div>
@@ -3711,6 +3817,16 @@
       form.reset();
       document.getElementById('cust-id').value = '';
 
+      // 填充常用共用包堂親友下拉選單（優先列出有包堂餘額的顧客）
+      const sharedSel = document.getElementById('cust-shared-owner');
+      if (sharedSel) {
+        const candidates = customers
+          .filter(x => x.id !== customerId)
+          .sort((a, b) => (Number(b.packageRemaining) || 0) - (Number(a.packageRemaining) || 0) || a.name.localeCompare(b.name, 'zh-Hant'));
+        sharedSel.innerHTML = `<option value="">無（獨立使用自己的包堂）</option>` +
+          candidates.map(x => `<option value="${x.id}">${escapeHtml(x.name)}${x.lineName ? ` (${escapeHtml(x.lineName)})` : ''}${(Number(x.packageRemaining) || 0) > 0 ? ` · 剩 ${x.packageRemaining} 堂` : ''}</option>`).join('');
+      }
+
       if (customerId) {
         const c = customers.find(x => x.id === customerId);
         if (!c) return;
@@ -3739,11 +3855,13 @@
 
         document.getElementById('cust-package').value = c.packageRemaining || 0;
         document.getElementById('cust-deposit').checked = !!c.hasDeposit;
+        if (sharedSel) sharedSel.value = c.sharedPackageOwnerId || '';
         setRadioValue('cust-photo-consent', c.photoConsent || '同意公開上傳行銷');
         document.getElementById('cust-terms-agreed').checked = c.termsAgreed !== false;
         document.getElementById('cust-notes').value = c.notes || '';
       } else {
         document.getElementById('customer-modal-title').textContent = '新增顧客資料卡';
+        if (sharedSel) sharedSel.value = '';
       }
 
       const modal = document.getElementById('customer-form-modal');
@@ -3763,8 +3881,10 @@
 
       const existingCust = id ? customers.find(c => c.id === id) : null;
       const inputPackage = parseInt(document.getElementById('cust-package').value, 10) || 0;
+      const rawSharedOwner = document.getElementById('cust-shared-owner')?.value || '';
+      const targetCustId = id || `cust_${Date.now()}`;
       const data = {
-        id: id || `cust_${Date.now()}`,
+        id: targetCustId,
         name: document.getElementById('cust-name').value.trim(),
         lineName: document.getElementById('cust-line').value.trim(),
         phone: document.getElementById('cust-phone').value.trim(),
@@ -3786,6 +3906,7 @@
         packageRemaining: inputPackage,
         packageDeficit: existingCust?.packageDeficit || 0,
         manualPackageBase: existingCust?.manualPackageBase,
+        sharedPackageOwnerId: rawSharedOwner && rawSharedOwner !== targetCustId ? rawSharedOwner : '',
         hasDeposit: document.getElementById('cust-deposit').checked,
         photoConsent: getRadioValue('cust-photo-consent'),
         termsAgreed: document.getElementById('cust-terms-agreed').checked,
@@ -3802,7 +3923,7 @@
 
       // 同步包堂餘額規則：若有帳本購買紀錄以帳本自動精算為準；若尚無購買紀錄則套用手動設定值
       const custPkgItems = sessions
-        .filter(s => s.customerId === data.id)
+        .filter(s => getEffectivePackageOwnerId(s) === data.id)
         .map(s => inferSessionPackageInfo(s))
         .filter(info => info.delta !== 0 || info.hasBuy || info.hasUse);
       const hasPurchaseRecord = custPkgItems.some(info => info.hasBuy || info.delta > 0);
@@ -3858,8 +3979,12 @@
         });
       };
 
-      const custSessions = sessions.filter(s => s.customerId === c.id).sort((a, b) => b.date.localeCompare(a.date));
+      const custSessions = sessions
+        .filter(s => s.customerId === c.id || (s.packageOwnerId === c.id && s.customerId !== c.id))
+        .sort(compareSessionsNewestFirst);
       const hasRisk = c.pregnant === '是' || c.allergy === '有' || c.medical === '是' || c.meds === '是';
+      const sharedOwner = c.sharedPackageOwnerId ? customers.find(x => x.id === c.sharedPackageOwnerId) : null;
+      const sharedGuests = customers.filter(x => x.sharedPackageOwnerId === c.id);
 
       document.getElementById('detail-body').innerHTML = `
         <div class="grid grid-cols-3 gap-2">
@@ -3877,6 +4002,23 @@
             <span class="text-sm font-bold text-cocoa-900 mt-0.5 block">${escapeHtml(c.skinType || '未填')}</span>
           </div>
         </div>
+
+        ${(sharedOwner || sharedGuests.length > 0) ? `
+          <div class="p-3 rounded-2xl bg-amber-50/90 border border-amber-200/80 space-y-1.5 text-[11px]">
+            ${sharedOwner ? `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-amber-900 font-semibold">🤝 可共用 <strong class="underline cursor-pointer" onclick="openCustomerDetail('${sharedOwner.id}')">${escapeHtml(sharedOwner.name)}</strong> 的包堂</span>
+                <span class="px-2 py-0.5 rounded-lg bg-white text-amber-800 font-bold shrink-0">對方剩 ${sharedOwner.packageRemaining || 0} 堂</span>
+              </div>
+            ` : ''}
+            ${sharedGuests.length > 0 ? `
+              <div class="flex items-center gap-1.5 flex-wrap text-amber-900">
+                <span class="font-semibold">🤝 共用親友：</span>
+                ${sharedGuests.map(g => `<button type="button" onclick="openCustomerDetail('${g.id}')" class="px-2 py-0.5 rounded-lg bg-white border border-amber-200 text-cocoa-900 font-bold">${escapeHtml(g.name)}</button>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
 
         <div class="p-3.5 rounded-2xl ${hasRisk ? 'bg-blush-100/70 border border-blush-600/25' : 'bg-sage-100/70 border border-sage-600/20'} space-y-1.5 text-xs">
           <div class="font-bold ${hasRisk ? 'text-blush-600' : 'text-sage-600'}">操作前禁忌確認</div>
@@ -3905,19 +4047,28 @@
             <h4 class="text-xs font-bold text-cocoa-900">歷史到店紀錄 (${custSessions.length})</h4>
             <button onclick="openSessionModal('${c.id}');" class="tap-scale px-3 py-1.5 rounded-xl bg-cocoa-800 text-cream-50 text-[11px] font-semibold">+ 記此客療程</button>
           </div>
-          ${custSessions.length === 0 ? `<div class="text-center py-5 text-xs text-latte-500 bg-white rounded-2xl border border-cream-200">尚無到店消費紀錄</div>` : custSessions.map(s => buildSwipeRow(`
-            <div onclick="safeSwipeTap(event, () => openSessionModal(null, '${s.id}'))" class="swipe-content p-3.5 rounded-2xl bg-white border border-cream-200 text-xs space-y-1.5 cursor-pointer">
+          ${custSessions.length === 0 ? `<div class="text-center py-5 text-xs text-latte-500 bg-white rounded-2xl border border-cream-200">尚無到店消費紀錄</div>` : custSessions.map(s => {
+            const isSharedByOther = s.customerId !== c.id && s.packageOwnerId === c.id;
+            const usedOwner = (!isSharedByOther && s.packageOwnerId && s.packageOwnerId !== c.id) ? customers.find(x => x.id === s.packageOwnerId) : null;
+            const displayTitle = isSharedByOther ? getSharedOwnerDisplayTitle(s) : s.title;
+            const displayAmt = isSharedByOther ? 0 : (Number(s.amount) || 0);
+            return buildSwipeRow(`
+            <div onclick="safeSwipeTap(event, () => openSessionModal(null, '${s.id}'))" class="swipe-content p-3.5 rounded-2xl ${isSharedByOther ? 'bg-amber-50/60 border-amber-200/80' : 'bg-white border-cream-200'} border text-xs space-y-1.5 cursor-pointer">
               <div class="flex items-start justify-between gap-2">
-                <span class="font-bold text-cocoa-900 leading-snug">${s.date} · ${escapeHtml(s.title)}</span>
-                <span class="font-bold text-sage-600 shrink-0">NT$ ${Number(s.amount).toLocaleString()}</span>
+                <div class="min-w-0 flex-1">
+                  <span class="font-bold text-cocoa-900 leading-snug block">${s.date} · ${escapeHtml(displayTitle)}</span>
+                  ${usedOwner ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-amber-100/90 text-amber-800 text-[10px] font-bold">🤝 扣 ${escapeHtml(usedOwner.name)} 包堂</span>` : ''}
+                </div>
+                <span class="font-bold text-sage-600 shrink-0 whitespace-nowrap">NT$ ${displayAmt.toLocaleString()}</span>
               </div>
               <div class="flex items-center justify-between gap-2 text-[10px] text-latte-600">
-                <span>場地費 $${s.venueCost} ｜ 單筆淨利 $${(Number(s.amount) - Number(s.venueCost)).toLocaleString()}</span>
+                <span>${isSharedByOther ? '親友共用扣課紀錄（點此可查看原紀錄）' : `場地費 $${s.venueCost} ｜ 單筆淨利 $${(Number(s.amount) - Number(s.venueCost)).toLocaleString()}`}</span>
                 <button type="button" onclick="event.stopPropagation(); openSessionModal(null, '${s.id}')" class="tap-scale px-2 py-0.5 rounded-lg bg-cream-100 hover:bg-cream-200 text-cocoa-800 font-semibold shrink-0">✏️ 編輯</button>
               </div>
-              ${s.notes ? `<p class="text-[11px] text-latte-700 leading-relaxed pt-0.5">${escapeHtml(s.notes)}</p>` : ''}
+              ${!isSharedByOther && s.notes ? `<p class="text-[11px] text-latte-700 leading-relaxed pt-0.5">${escapeHtml(s.notes)}</p>` : ''}
             </div>
-          `, `openSessionModal(null, '${s.id}')`, `deleteSessionConfirm('${s.id}')`, 'rounded-2xl')).join('')}
+          `, `openSessionModal(null, '${s.id}')`, `deleteSessionConfirm('${s.id}')`, 'rounded-2xl');
+          }).join('')}
         </div>
       `;
 
@@ -3945,7 +4096,7 @@
     }
 
     function changeReceiptPage(delta) {
-      const custSessions = sessions.filter(s => s.customerId === receiptCustomerId);
+      const custSessions = sessions.filter(s => s.customerId === receiptCustomerId || (s.packageOwnerId === receiptCustomerId && s.customerId !== receiptCustomerId));
       const totalPages = Math.max(1, Math.ceil(custSessions.length / RECEIPT_PAGE_SIZE));
       receiptPage = Math.max(1, Math.min(totalPages, receiptPage + delta));
       renderReceiptModal();
@@ -3955,8 +4106,8 @@
       const c = customers.find(item => item.id === receiptCustomerId);
       if (!c) return;
       const allSessions = sessions
-        .filter(s => s.customerId === c.id)
-        .sort((a, b) => b.date.localeCompare(a.date) || (b.time || '').localeCompare(a.time || ''));
+        .filter(s => s.customerId === c.id || (s.packageOwnerId === c.id && s.customerId !== c.id))
+        .sort(compareSessionsNewestFirst);
 
       const totalPages = Math.max(1, Math.ceil(allSessions.length / RECEIPT_PAGE_SIZE));
       if (receiptPage > totalPages) receiptPage = totalPages;
@@ -3981,15 +4132,21 @@
           </div>
           ${pageSessions.length === 0 ? `<div class="text-center py-3 bg-white/50 rounded-xl text-latte-700">尚無消費紀錄</div>` : `
             <div class="bg-white/75 rounded-2xl p-3 border border-cocoa-800/10 space-y-2">
-              ${pageSessions.map(s => `
-                <div class="flex items-center justify-between border-b last:border-b-0 border-cocoa-800/10 pb-1.5 last:pb-0">
-                  <div>
-                    <div class="font-semibold text-cocoa-800">${escapeHtml(s.title)}</div>
-                    <div class="text-[10px] text-latte-700">${s.date}</div>
+              ${pageSessions.map(s => {
+                const isSharedByOther = s.customerId !== c.id && s.packageOwnerId === c.id;
+                const usedOwner = (!isSharedByOther && s.packageOwnerId && s.packageOwnerId !== c.id) ? customers.find(x => x.id === s.packageOwnerId) : null;
+                const displayTitle = isSharedByOther ? getSharedOwnerDisplayTitle(s) : s.title;
+                const displayAmt = isSharedByOther ? 0 : (Number(s.amount) || 0);
+                return `
+                <div class="flex items-start justify-between gap-2.5 border-b last:border-b-0 border-cocoa-800/10 pb-1.5 last:pb-0">
+                  <div class="min-w-0 flex-1">
+                    <div class="font-semibold text-cocoa-800 leading-snug break-words">${escapeHtml(displayTitle)}</div>
+                    <div class="text-[10px] text-latte-700 mt-0.5">${s.date}${usedOwner ? ` · 共用 ${escapeHtml(usedOwner.name)} 包堂` : ''}</div>
                   </div>
-                  <div class="font-bold text-cocoa-800">NT$ ${Number(s.amount).toLocaleString()}</div>
+                  <div class="font-bold text-cocoa-800 shrink-0 whitespace-nowrap">NT$ ${displayAmt.toLocaleString()}</div>
                 </div>
-              `).join('')}
+              `;
+              }).join('')}
             </div>
           `}
         </div>
@@ -4277,6 +4434,7 @@
           initialIds = [s.type];
         }
         setSessionPresets(initialIds, false);
+        populateSessionPkgOwnerSelect(s.customerId, s.packageOwnerId || '');
         document.getElementById('sess-custom-name').value = initialIds.length === 0 ? (s.title || '') : '';
         document.getElementById('sess-amount').value = Number(s.amount) || 0;
         document.getElementById('sess-venue').value = Number(s.venueCost) || 0;
@@ -4305,23 +4463,133 @@
       modal.classList.add('hidden'); modal.classList.remove('flex');
     }
 
+    function populateSessionPkgOwnerSelect(custId, preferredOwnerId = null) {
+      const wrap = document.getElementById('sess-pkg-owner-wrap');
+      const sel = document.getElementById('sess-pkg-owner');
+      if (!wrap || !sel) return;
+
+      const c = customers.find(x => x.id === custId);
+      if (!c) { wrap.classList.add('hidden'); return; }
+
+      const selectedPresets = selectedSessionPresetIds
+        .map(id => servicePresets.find(p => p.id === id))
+        .filter(Boolean);
+      const hasDeduction = selectedPresets.some(p => (Number(p.packageDelta) || 0) < 0);
+      const hasSharedName = selectedPresets.some(p => String(p.name || '').includes('共用'));
+      const currentVal = preferredOwnerId !== null ? preferredOwnerId : (sel.value || '');
+
+      if (!hasDeduction && !currentVal) {
+        wrap.classList.add('hidden');
+        sel.value = '';
+        return;
+      }
+
+      const boundOwner = c.sharedPackageOwnerId ? customers.find(x => x.id === c.sharedPackageOwnerId) : null;
+      const others = customers
+        .filter(x => x.id !== c.id && (!boundOwner || x.id !== boundOwner.id))
+        .sort((a, b) => (Number(b.packageRemaining) || 0) - (Number(a.packageRemaining) || 0) || a.name.localeCompare(b.name, 'zh-Hant'));
+
+      let opts = `<option value="">扣本人（${escapeHtml(c.name)} · 剩 ${c.packageRemaining || 0} 堂）</option>`;
+      if (boundOwner) {
+        opts += `<option value="${boundOwner.id}">⭐ ${escapeHtml(boundOwner.name)}（常用共用親友 · 剩 ${boundOwner.packageRemaining || 0} 堂）</option>`;
+      }
+      opts += others.map(x => `<option value="${x.id}">${escapeHtml(x.name)}${x.lineName ? ` (${escapeHtml(x.lineName)})` : ''} · 剩 ${x.packageRemaining || 0} 堂</option>`).join('');
+      sel.innerHTML = opts;
+
+      // 決定預設選中對象：編輯原值 > 若本人 0 堂或勾選「共用」且有常用親友則自動帶入
+      let targetVal = currentVal;
+      if (preferredOwnerId === null && hasDeduction && boundOwner) {
+        if (!targetVal && ((Number(c.packageRemaining) || 0) <= 0 || hasSharedName)) {
+          targetVal = boundOwner.id;
+        }
+      }
+      if (targetVal && targetVal !== c.id && customers.some(x => x.id === targetVal)) {
+        sel.value = targetVal;
+      } else {
+        sel.value = '';
+      }
+
+      wrap.classList.remove('hidden');
+      updateSessionPkgOwnerHint();
+    }
+
+    function updateSessionPkgOwnerHint() {
+      const sel = document.getElementById('sess-pkg-owner');
+      const hint = document.getElementById('sess-pkg-owner-hint');
+      if (!sel || !hint) return;
+      const ownerId = sel.value;
+      if (!ownerId) {
+        hint.textContent = '從本人包堂扣除';
+        return;
+      }
+      const owner = customers.find(x => x.id === ownerId);
+      hint.textContent = owner ? `將從 ${owner.name} 扣 1 堂（剩 ${owner.packageRemaining || 0} 堂）` : '';
+    }
+
+    function applySharedPackageQuick() {
+      const custId = document.getElementById('sess-customer').value;
+      const c = customers.find(x => x.id === custId);
+      if (!c || !c.sharedPackageOwnerId) return;
+      const owner = customers.find(x => x.id === c.sharedPackageOwnerId);
+      if (!owner) return;
+
+      const sharedPreset = servicePresets.find(p => Number(p.packageDelta) < 0 && p.name.includes('共用'))
+        || servicePresets.find(p => Number(p.packageDelta) < 0);
+      if (sharedPreset) {
+        const nextIds = selectedSessionPresetIds.filter(id => {
+          const p = servicePresets.find(x => x.id === id);
+          return p && Number(p.packageDelta) === 0 && p.amount > 0 && p.amount < 1000; // 保留加購（例如頭部/眼部SPA）
+        });
+        nextIds.push(sharedPreset.id);
+        setSessionPresets(nextIds, true);
+      }
+      populateSessionPkgOwnerSelect(c.id, owner.id);
+      showToast(`已帶入扣除 ${owner.name} 的包堂 ✨`);
+    }
+
     function onSessionCustomerChange(autoSuggestType = true) {
       const custId = document.getElementById('sess-customer').value;
       const c = customers.find(x => x.id === custId);
       const statusEl = document.getElementById('sess-customer-status');
-      if (!c) { statusEl.classList.add('hidden'); return; }
+      const quickBanner = document.getElementById('sess-shared-quick-banner');
+      const quickText = document.getElementById('sess-shared-quick-text');
+      if (!c) {
+        statusEl.classList.add('hidden');
+        if (quickBanner) quickBanner.classList.add('hidden');
+        return;
+      }
       statusEl.classList.remove('hidden');
       statusEl.innerHTML = `狀態：<strong>剩 ${c.packageRemaining || 0} 堂</strong> ｜ ${c.hasDeposit ? '<span class="text-sage-600 font-bold">已預付 $300 保留金</span>' : '無預付保留金'}`;
+
+      const boundOwner = c.sharedPackageOwnerId ? customers.find(x => x.id === c.sharedPackageOwnerId) : null;
+      if (quickBanner && quickText) {
+        if (boundOwner) {
+          quickText.textContent = `🤝 常用共用親友：${boundOwner.name}（目前剩 ${boundOwner.packageRemaining || 0} 堂）`;
+          quickBanner.classList.remove('hidden');
+        } else {
+          quickBanner.classList.add('hidden');
+        }
+      }
+
       if (autoSuggestType && !document.getElementById('sess-id').value) {
         const usePkgPreset = servicePresets.find(p => Number(p.packageDelta) < 0);
+        const sharedPreset = servicePresets.find(p => Number(p.packageDelta) < 0 && p.name.includes('共用')) || usePkgPreset;
         const firstPreset = servicePresets[0];
         if ((c.packageRemaining || 0) > 0 && usePkgPreset) {
           setSessionPresets([usePkgPreset.id], true);
+          populateSessionPkgOwnerSelect(c.id, '');
+        } else if (boundOwner && (boundOwner.packageRemaining || 0) > 0 && sharedPreset) {
+          setSessionPresets([sharedPreset.id], true);
+          populateSessionPkgOwnerSelect(c.id, boundOwner.id);
         } else if (firstPreset) {
           setSessionPresets([firstPreset.id], true);
+          populateSessionPkgOwnerSelect(c.id, '');
         } else {
           setSessionPresets([], true);
+          populateSessionPkgOwnerSelect(c.id, '');
         }
+      } else {
+        populateSessionPkgOwnerSelect(c.id, null);
       }
     }
 
@@ -4394,6 +4662,12 @@
       if (customWrap) {
         customWrap.classList.toggle('hidden', selectedPresets.length > 0);
       }
+
+      // 依所選方案是否含扣課，自動顯示或更新「扣堂歸屬（共用親友）」區塊
+      const currentCustId = document.getElementById('sess-customer')?.value;
+      if (currentCustId) {
+        populateSessionPkgOwnerSelect(currentCustId, null);
+      }
     }
 
     function recalcSessionAmountsFromSelection() {
@@ -4436,16 +4710,23 @@
       let notes = document.getElementById('sess-notes').value.trim();
 
       const oldCustomerId = existing ? existing.customerId : null;
+      const oldPackageOwnerId = existing ? (existing.packageOwnerId || '') : '';
       const selectedPresets = selectedSessionPresetIds
         .map(id => servicePresets.find(p => p.id === id))
         .filter(Boolean);
 
       const packageDelta = selectedPresets.reduce((sum, p) => sum + (Number(p.packageDelta) || 0), 0);
+      const hasDeduction = selectedPresets.some(p => (Number(p.packageDelta) || 0) < 0);
+      const rawOwnerVal = document.getElementById('sess-pkg-owner')?.value || '';
+      const packageOwnerId = (hasDeduction && rawOwnerVal && rawOwnerVal !== customerId && customers.some(x => x.id === rawOwnerVal))
+        ? rawOwnerVal
+        : '';
+      const effectiveOwner = packageOwnerId ? customers.find(x => x.id === packageOwnerId) : c;
 
-      // 若顧客先前從未有包堂紀錄、客卡手動有餘額，且這次只是先扣課（無購買），保留原手動餘額當基底
-      const hadNoPkgHistory = !sessions.some(s => s.customerId === customerId && s.id !== editId && (Number(s.packageDelta) || 0) !== 0);
-      if (hadNoPkgHistory && (Number(c.packageRemaining) || 0) > 0 && packageDelta < 0 && !c.manualPackageBase) {
-        c.manualPackageBase = Number(c.packageRemaining);
+      // 若包堂持有人先前從未有包堂紀錄、客卡手動有餘額，且這次只是先扣課（無購買），保留原手動餘額當基底
+      const hadNoPkgHistory = !sessions.some(s => getEffectivePackageOwnerId(s) === effectiveOwner.id && s.id !== editId && (Number(s.packageDelta) || 0) !== 0);
+      if (hadNoPkgHistory && (Number(effectiveOwner.packageRemaining) || 0) > 0 && packageDelta < 0 && !effectiveOwner.manualPackageBase) {
+        effectiveOwner.manualPackageBase = Number(effectiveOwner.packageRemaining);
       }
 
       let title = '';
@@ -4467,6 +4748,7 @@
       const record = {
         id: editId || `sess_${Date.now()}`,
         customerId,
+        packageOwnerId,
         date: document.getElementById('sess-date').value,
         time: document.getElementById('sess-time').value,
         type: primaryType,
@@ -4494,15 +4776,15 @@
         }
       }
 
-      // 依時間軸自動重算該顧客（及若改選顧客時的原顧客）所有包堂餘額與歷史(剩餘X堂)標題！
-      recalculateCustomerPackages(customerId);
-      if (oldCustomerId && oldCustomerId !== customerId) {
-        recalculateCustomerPackages(oldCustomerId);
-      }
+      // 依時間軸自動重算所有受影響顧客（本人、原顧客、包堂共用持有人）的餘額與明細！
+      const affectedIds = new Set([customerId, oldCustomerId, packageOwnerId, oldPackageOwnerId].filter(Boolean));
+      affectedIds.forEach(uid => recalculateCustomerPackages(uid));
       syncCompletedAppointmentsFromSessions();
 
-      if (c.packageDeficit > 0) {
-        showToast(`已記錄扣課（尚缺 ${c.packageDeficit} 堂購買紀錄，之後補記購買會自動修正餘額）`);
+      if (effectiveOwner.packageDeficit > 0) {
+        showToast(`已記錄扣課（${effectiveOwner.name} 尚缺 ${effectiveOwner.packageDeficit} 堂購買紀錄，補記後將自動修正）`);
+      } else if (packageOwnerId && effectiveOwner) {
+        showToast(`已記帳並從「${effectiveOwner.name}」扣除 1 堂（對方剩 ${effectiveOwner.packageRemaining} 堂）✨`);
       } else if (editId) {
         showToast('療程紀錄與包堂餘額已自動更新 ✨');
       } else {
@@ -4519,13 +4801,13 @@
       if (!s) return;
       const hasPkg = s.packageDelta && s.packageDelta !== 0;
       const msg = hasPkg
-        ? `確定要刪除「${s.title}」嗎？系統會依時間軸自動重算該顧客的包堂餘額。`
+        ? `確定要刪除「${s.title}」嗎？系統會依時間軸自動重算相關顧客的包堂餘額。`
         : `確定要刪除「${s.title}」這筆療程紀錄嗎？`;
 
       showConfirm('刪除療程紀錄', msg, () => {
-        const affectedCustId = s.customerId;
+        const affectedIds = new Set([s.customerId, s.packageOwnerId].filter(Boolean));
         sessions = sessions.filter(x => x.id !== sessionId);
-        if (affectedCustId) recalculateCustomerPackages(affectedCustId);
+        affectedIds.forEach(uid => recalculateCustomerPackages(uid));
         syncCompletedAppointmentsFromSessions();
         saveToStorage();
         refreshActiveView();
@@ -4754,6 +5036,7 @@
         listEl.innerHTML = filtered.map(s => {
           const cust = customers.find(c => c.id === s.customerId);
           const custName = cust ? cust.name : '已刪除顧客';
+          const pkgOwner = (s.packageOwnerId && s.packageOwnerId !== s.customerId) ? customers.find(c => c.id === s.packageOwnerId) : null;
           const net = (Number(s.amount) || 0) - (Number(s.venueCost) || 0);
           return buildSwipeRow(`
             <div onclick="safeSwipeTap(event, () => openSessionModal(null, '${s.id}'))" class="swipe-content bg-cream-50 p-4 rounded-3xl border border-cream-300/80 shadow-sm space-y-2 cursor-pointer">
@@ -4763,9 +5046,12 @@
                     <span class="text-[11px] font-semibold text-latte-600">${s.date} ${s.time || ''}</span>
                     <button type="button" onclick="event.stopPropagation(); ${cust ? `openCustomerDetail('${cust.id}')` : ''}" class="font-bold text-sm text-cocoa-900 underline decoration-cream-300 underline-offset-2">${escapeHtml(custName)}</button>
                   </div>
-                  <span class="inline-block mt-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold ${s.type === 'buy_pkg' ? 'bg-amber-100 text-amber-800' : s.type === 'use_pkg' ? 'bg-sage-100 text-sage-600' : s.type === 'no_show_fee' ? 'bg-blush-100 text-blush-600' : 'bg-white border border-cream-200 text-latte-700'}">
-                    ${escapeHtml(s.title)}
-                  </span>
+                  <div class="flex items-center gap-1.5 flex-wrap mt-1">
+                    <span class="inline-block px-2 py-0.5 rounded-lg text-[11px] font-semibold ${s.type === 'buy_pkg' ? 'bg-amber-100 text-amber-800' : s.type === 'use_pkg' ? 'bg-sage-100 text-sage-600' : s.type === 'no_show_fee' ? 'bg-blush-100 text-blush-600' : 'bg-white border border-cream-200 text-latte-700'}">
+                      ${escapeHtml(s.title)}
+                    </span>
+                    ${pkgOwner ? `<span class="inline-block px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-50 border border-amber-200 text-amber-800">🤝 扣 ${escapeHtml(pkgOwner.name)} 包堂</span>` : ''}
+                  </div>
                 </div>
                 <div class="text-right shrink-0">
                   <div class="text-sm font-bold text-cocoa-900">+$${Number(s.amount).toLocaleString()}</div>
