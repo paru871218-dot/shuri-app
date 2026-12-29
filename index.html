@@ -1802,7 +1802,7 @@
       { id: 'single', name: '單堂原價／回訪', amount: 1650, venueCost: 294, packageDelta: 0 },
       { id: 'eye_addon', name: '體驗＋眼部加購', amount: 1799, venueCost: 336, packageDelta: 0 },
       { id: 'upgrade', name: '深層升級課程', amount: 1899, venueCost: 336, packageDelta: 0 },
-      { id: 'buy_pkg', name: '購買 3 堂包堂', amount: 4500, venueCost: 294, packageDelta: 3 },
+      { id: 'buy_pkg', name: '購買 3 堂包堂', amount: 4500, venueCost: 0, packageDelta: 3 },
       { id: 'use_pkg', name: '包堂扣課', amount: 0, venueCost: 294, packageDelta: -1 },
       { id: 'no_show_fee', name: '當日取消／放鳥', amount: 0, venueCost: 210, packageDelta: 0 }
     ];
@@ -2076,29 +2076,51 @@
       return anyChanged;
     }
 
-    // ==================== AUTO-SYNC COMPLETED APPOINTMENTS FROM SESSIONS ====================
-    function isVisitSessionForCalendar(s) {
-      if (!s || !s.date) return false;
-      if (s.type === 'no_show_fee') return false;
-      const hasNonBuyPreset = Array.isArray(s.selectedTypes) && s.selectedTypes.some(t => t !== 'buy_pkg');
-      if (s.type === 'buy_pkg' && (Number(s.venueCost) || 0) <= 0 && !hasNonBuyPreset) return false;
+    // ==================== VISIT COUNT & AUTO-SYNC APPOINTMENTS ====================
+    function isPurePackagePurchaseSession(s) {
+      if (!s) return false;
+      const info = inferSessionPackageInfo(s);
+      if (!info.hasBuy) return false;
+      if (info.hasUse) return false; // 購買＋扣課合併同一筆 → 當天確有療程，計 1 次來客
+      if (Array.isArray(s.selectedTypes) && s.selectedTypes.length > 0) {
+        const hasOtherService = s.selectedTypes.some(id => {
+          const p = servicePresets.find(x => x.id === id);
+          const d = p ? (Number(p.packageDelta) || 0) : (id === 'buy_pkg' ? 3 : id === 'use_pkg' ? -1 : 0);
+          return d <= 0;
+        });
+        if (hasOtherService) return false;
+      }
       return true;
+    }
+
+    function isCountedAsVisit(s) {
+      if (!s) return false;
+      if (s.type === 'no_show_fee') return false;
+      if (isPurePackagePurchaseSession(s)) return false;
+      return true;
+    }
+
+    function isVisitSessionForCalendar(s) {
+      return !!(s && s.date && isCountedAsVisit(s));
     }
 
     function syncCompletedAppointmentsFromSessions() {
       let changed = false;
-      const sessionIdSet = new Set(sessions.map(s => s.id));
+      const sessionById = new Map(sessions.map(s => [s.id, s]));
 
-      // 清除已被刪除療程對應的自動同步預約紀錄；手動建立的預約則僅解除關聯
+      // 清除已被刪除療程或純購買包堂對應的自動同步預約紀錄；手動建立的預約則僅解除關聯
       for (let i = appointments.length - 1; i >= 0; i--) {
         const a = appointments[i];
-        if (a.linkedSessionId && !sessionIdSet.has(a.linkedSessionId)) {
-          if (String(a.id || '').startsWith('appt_sync_')) {
-            appointments.splice(i, 1);
-          } else {
-            a.linkedSessionId = '';
+        if (a.linkedSessionId) {
+          const linkedSess = sessionById.get(a.linkedSessionId);
+          if (!linkedSess || (String(a.id || '').startsWith('appt_sync_') && !isVisitSessionForCalendar(linkedSess))) {
+            if (String(a.id || '').startsWith('appt_sync_')) {
+              appointments.splice(i, 1);
+            } else {
+              a.linkedSessionId = '';
+            }
+            changed = true;
           }
-          changed = true;
         }
       }
 
@@ -2879,7 +2901,7 @@
       const mSessions = sessions.filter(s => s.date.startsWith(dashboardYM));
       const mExpenses = expenses.filter(e => e.date.startsWith(dashboardYM));
 
-      const totalVisits = mSessions.filter(s => s.type !== 'buy_pkg' || Number(s.venueCost) > 0).length;
+      const totalVisits = mSessions.filter(isCountedAsVisit).length;
       const totalRevenue = mSessions.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
       const totalVenue = mSessions.reduce((sum, s) => sum + (Number(s.venueCost) || 0), 0);
       const totalExpense = mExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
@@ -3690,8 +3712,9 @@
 
     function getCustomerStats(custId) {
       const list = sessions.filter(s => s.customerId === custId);
+      const visits = list.filter(isCountedAsVisit).length;
       const totalSpent = list.reduce((sum, s) => sum + (Number(s.amount) || 0), 0);
-      return { visits: list.length, totalSpent };
+      return { visits, totalSpent };
     }
 
     function renderCustomers() {
